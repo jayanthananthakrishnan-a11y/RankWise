@@ -37,6 +37,16 @@
         }
       ],
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "b35d5248-4db0-4d76-bfe5-dfdc71b7cd9e"
+      }
+    }
   }
 }
