@@ -1,0 +1,997 @@
+# RANKWISE
+## Product Requirements Document (PRD)
+
+**Product Name:** Rankwise  
+**Document:** Product Requirements Document  
+**Version:** 1.1  
+**Status:** Initial Product Specification  
+**Product Type:** AI-powered Food Intelligence and Recommendation Platform  
+**Initial Platforms:** Mobile Application  
+**Future Platforms:** Web Application and Authorized Grocery Platform Integrations
+
+---
+
+# 1. Product Overview
+
+## 1.1 Introduction
+
+Rankwise is an AI-powered food intelligence platform that helps users make better food choices by comparing and ranking food products based on their nutritional composition, ingredients, and other relevant food characteristics.
+
+The platform is built around a simple philosophy:
+
+**You don't have to stop eating what you love. You just need to know which option is better.**
+
+Instead of telling users to avoid chocolate, biscuits, chips, ice cream, packaged drinks, or other indulgent foods, Rankwise helps them identify comparatively better alternatives within the same food category or craving.
+
+For example:
+- A user craving chocolate can compare different chocolate bars, biscuits, chocolate-based snacks, and other relevant alternatives.
+- A user craving ice cream can compare different ice cream products and frozen desserts.
+- A user looking for chips can compare available brands based on their nutritional composition, ingredients, sodium, fats, and other relevant factors.
+- A user wanting a refreshing drink can compare coconut water, fruit juices, packaged drinks, and other relevant options.
+
+Rankwise evaluates products using a transparent, scientifically informed scoring methodology and presents the results in an understandable format.
+
+The platform combines structured nutritional data, deterministic scoring algorithms, AI-powered natural-language understanding, and evidence-based explanations.
+
+## 1.2 Vision
+
+To become an intelligent food decision-making platform that helps people understand what they eat and make better choices without unnecessarily restricting their food preferences.
+
+## 1.3 Mission
+
+Make food comparisons simple, transparent, accessible, and evidence-based.
+
+## 1.4 Core Philosophy
+
+Rankwise does not aim to eliminate indulgent foods from people's diets.
+
+Instead, it aims to:
+1. Understand what the user wants to eat.
+2. Identify relevant products that satisfy that preference.
+3. Compare their nutritional composition and ingredients.
+4. Rank products using an explainable scoring methodology.
+5. Suggest comparatively better alternatives.
+6. Explain why one product ranks higher than another.
+
+The platform must avoid presenting food as universally good or bad. Rankings should be contextual and based on relevant comparisons.
+
+---
+
+# 2. Problem Statement
+
+Consumers frequently purchase packaged food products without having sufficient information to compare their nutritional quality.
+
+Even when nutritional labels are available, comparing multiple products can be difficult because:
+- Nutritional information is presented in different formats.
+- Serving sizes vary between products.
+- Ingredient lists can be difficult to interpret.
+- Consumers may not understand the nutritional implications of different ingredients.
+- Marketing claims can create misleading impressions.
+- Healthier alternatives are not always obvious.
+- Existing nutrition applications often focus on calorie tracking, dieting, or food avoidance rather than helping users choose between products they already want.
+
+For example, someone craving biscuits may not want to be told to eat a salad instead.
+
+They would rather know which biscuit among several available options has a comparatively better nutritional profile.
+
+Rankwise addresses this problem through category-aware food comparisons and explainable product rankings.
+
+---
+
+# 3. Target Audience
+
+Primary users:
+- Individuals interested in making informed food choices.
+- Consumers who regularly purchase packaged food.
+- People interested in understanding nutritional labels.
+- Individuals looking for comparatively better alternatives to their favourite snacks and beverages.
+- Health-conscious consumers who do not necessarily follow restrictive diets.
+
+Secondary users:
+- Grocery shoppers.
+- Students and working professionals.
+- Families comparing packaged food products.
+- Users interested in ingredient transparency.
+
+Initial target markets:
+- India.
+
+
+The platform should be designed to support expansion into additional international markets.
+
+---
+
+# 4. Core Product Features
+
+## 4.1 Smart Craving & E-Commerce Search
+
+The primary interaction should allow users to describe what they feel like eating using natural language or everyday sensory keywords.
+
+Example queries:
+- "I want something chocolatey and crunchy."
+- "hot" or "spicy"
+- "creamy" or "I'm craving ice cream."
+- "Something sweet but comparatively healthier."
+- "I want a refreshing cold drink."
+- "Show me some good chips."
+- "I want a high-protein snack."
+- "Something salty and crunchy."
+
+The deterministic search engine interprets the query with sub-50ms latency using:
+- Multi-field weighted matching (product name, brand, category, subcategory, ingredients).
+- Typo-tolerant fuzzy matching (`pg_trgm` on PostgreSQL and normalized edit-distance matching on SQLite).
+- Indexed craving & adjective tags (e.g., `hot`, `spicy`, `masala`, `sweet`, `chocolatey`, `crunchy`, `crispy`, `creamy`, `cold`, `refreshing`, `savory`, `baked`, `high-protein`, `low-sugar`, `low-calorie`).
+- Synonym and category expansion across all 8 supported Indian categories.
+
+The search engine must never invent products or nutritional information.
+
+## 4.2 Product Category Browsing
+
+Users should also be able to browse products without entering a natural-language query.
+
+Initial categories should include:
+
+**Snacks**
+- Chips.
+- Biscuits.
+- Crackers.
+- Chocolate.
+- Protein bars.
+- Granola bars.
+- Nuts and seeds.
+- Packaged snacks.
+
+**Desserts**
+- Ice cream.
+- Frozen desserts.
+- Chocolate-based desserts.
+- Cakes.
+- Cookies.
+
+**Beverages**
+- Fruit juices.
+- Coconut water.
+- Soft drinks.
+- Packaged drinks.
+- Energy drinks.
+- Other refreshing beverages.
+
+**Other Categories**
+- Breakfast cereals.
+- Dairy products.
+- Spreads.
+- Cooking oils.
+- Ready-to-eat foods.
+
+The category structure should be extensible.
+
+## 4.3 Product Search
+
+Users should be able to search for:
+- Product names.
+- Brands.
+- Food categories.
+- Ingredients.
+- Specific nutritional characteristics.
+
+Example:
+- KitKat.
+- Bourbon biscuits.
+- Lay's chips.
+- Chocolate granola bars.
+- Low-sodium snacks.
+- Products with higher fibre content.
+
+Search results should display relevant products and allow users to compare them.
+
+## 4.4 Product Comparison
+
+Users should be able to compare two or more products.
+
+The comparison interface should display:
+
+**Product Information**
+- Product name.
+- Brand.
+- Product image.
+- Category.
+- Package size.
+- Serving size.
+
+**Nutritional Information**
+- Calories.
+- Total carbohydrates.
+- Total sugars.
+- Added sugars, when available.
+- Protein.
+- Dietary fibre.
+- Total fat.
+- Saturated fat.
+- Trans fat.
+- Sodium.
+
+**Ingredient Information**
+- Complete ingredient list, when available.
+- Type of oils and fats used.
+- Preservatives.
+- Artificial colours.
+- Flavouring agents.
+- Sweeteners.
+- Emulsifiers and stabilizers.
+- Allergens.
+
+**Comparison Results**
+- Overall Rankwise Score.
+- Individual nutritional comparisons.
+- Ingredient-related observations.
+- Advantages and disadvantages of each product.
+- Explanation of why one product ranks higher.
+
+Nutritional values must be compared using standardized serving sizes or per-100g/per-100ml values where appropriate.
+
+The system must clearly distinguish between per-serving and per-100g values.
+
+## 4.5 Rankwise Score and Product Ranking
+
+This is one of the platform's most important features.
+
+Every eligible product should receive a numerical Rankwise Score based on a deterministic, scientifically informed scoring algorithm.
+
+The score should help users understand how a product compares with other relevant products.
+
+### Scoring Principles
+
+1. Scores must be calculated using a deterministic algorithm.
+2. The LLM must never generate, modify, or arbitrarily assign numerical scores.
+3. Scoring must consider the product category.
+4. Nutritional values must be standardized before comparison.
+5. Missing nutritional information must never be interpreted as zero.
+6. The scoring system must be transparent and explainable.
+7. The methodology must be documented and independently testable.
+
+### Potential Scoring Parameters
+
+Depending on the product category, the scoring algorithm may consider:
+
+- Calories.
+- Added sugars.
+- Total sugars.
+- Protein.
+- Dietary fibre.
+- Total fat.
+- Saturated fat.
+- Trans fat.
+- Sodium.
+- Fatty acid composition.
+- Type of oils and fats used.
+- Whole-food ingredients.
+- Relevant ingredient characteristics.
+- Processing-related characteristics, where reliable information is available.
+
+Not every parameter should apply equally to every category.
+
+For example:
+- Sodium may be particularly relevant when comparing chips.
+- Added sugar may be particularly relevant when comparing sweetened beverages.
+- Protein and fibre may be relevant when comparing snack bars.
+- Saturated fat and fatty acid composition may be relevant when comparing cooking oils.
+
+### Category-Specific Scoring
+
+A single universal scoring formula may produce misleading comparisons.
+
+Therefore, Rankwise should support category-specific scoring models.
+
+Examples:
+
+**Chips**
+- Sodium content.
+- Saturated fat.
+- Trans fat.
+- Total fat.
+- Oil composition.
+- Relevant ingredients.
+
+**Biscuits**
+- Added sugar.
+- Saturated fat.
+- Fibre.
+- Sodium.
+- Ingredient composition.
+
+**Beverages**
+- Added sugar.
+- Total sugar.
+- Calories.
+- Fibre, where applicable.
+- Relevant ingredients.
+
+**Ice Cream and Frozen Desserts**
+- Calories.
+- Added sugar.
+- Saturated fat.
+- Protein.
+- Milk or cream content, where verifiable.
+- Type of fats used.
+
+The exact weights, normalization methods, thresholds, and scoring equations must be established through scientific research and validation.
+
+They must not be chosen arbitrarily.
+
+### Score Presentation
+
+The application should display:
+- Overall Rankwise Score.
+- Ranking within the relevant category.
+- Nutritional strengths.
+- Nutritional weaknesses.
+- Data completeness.
+- Explanation of the score.
+
+The score should be presented as a comparative decision-support metric, not as an absolute medical assessment.
+
+A higher score must not imply that a product is universally healthy or suitable for everyone.
+
+## 4.6 Alternative Product Recommendations
+
+Rankwise should recommend alternatives that satisfy the user's original craving.
+
+The recommendation engine should prioritize similarity in:
+- Taste.
+- Texture.
+- Food category.
+- Product type.
+- Intended consumption.
+
+Among relevant alternatives, it should identify products with comparatively better nutritional profiles.
+
+Example:
+
+User query: "I want something chocolatey and crunchy."
+
+Potential recommendations:
+- Chocolate bars.
+- Chocolate-coated nuts.
+- Chocolate-based granola bars.
+- Chocolate biscuits.
+- Other relevant chocolate snacks.
+
+The system should not automatically recommend unrelated foods simply because they have better nutritional scores.
+
+Recommendations should balance:
+1. Craving satisfaction.
+2. Product similarity.
+3. Nutritional comparison.
+4. Availability of reliable product information.
+
+## 4.7 Contextual Scientific Insight Cards
+
+Instead of requiring users to interact with a standalone chatbot, Rankwise surfaces verified FSSAI, ICMR-NIN, and WHO nutrition explanations directly as contextual insight cards inside Product Details and Side-by-Side Comparison screens.
+
+Examples of contextual insights surfaced automatically from verified ingredient and nutrient flags:
+- Why Product A ranks higher than Product B (transparent nutrient and ingredient trade-offs).
+- Palm oil fatty acid composition vs. sunflower/rice bran oil (distinguishing saturated fat from industrial trans fat).
+- India's FSSAI legal distinction between real dairy "Ice Cream" and vegetable-fat "Frozen Dessert".
+- WHO and ICMR-NIN daily guidance on added sugars, sodium in savoury snacks, and dietary fibre/whole grains.
+
+Insights must distinguish established scientific evidence from uncertain or debated findings and avoid fear-mongering.
+
+---
+
+# 5. Scientific Research and Evidence-Based Explanations
+
+Scientific credibility is a fundamental requirement of Rankwise.
+
+The platform should not make nutritional recommendations based on assumptions, marketing claims, or unsupported generalizations.
+
+## 5.1 Research Sources
+
+The system should prioritize credible sources such as:
+
+- World Health Organization (WHO).
+- Food and Agriculture Organization (FAO).
+- Food Safety and Standards Authority of India (FSSAI).
+- Indian Council of Medical Research – National Institute of Nutrition (ICMR-NIN).
+- Peer-reviewed scientific journals.
+- Systematic reviews.
+- Meta-analyses.
+- Recognized government nutritional databases.
+- Reputable scientific publications.
+
+## 5.2 Evidence-Grounded Insight Matching
+
+Rankwise grounds all contextual scientific insight cards in verified FSSAI, ICMR-NIN, WHO, and peer-reviewed reference chunks stored in the database (`scientific_chunks`).
+
+Expected workflow:
+
+1. Inspect verified product ingredients, oils, additives, and standardized nutrient values.
+2. Deterministically match relevant scientific topics (e.g., `added_sugars`, `oils_and_fats`, `ice_cream_vs_frozen_dessert`, `sodium`, `fibre_and_whole_grains`).
+3. Surface the corresponding verified summary, source organization, document title, and official reference link directly on Product Detail and Comparison cards.
+
+The system must never fabricate scientific references or rely on unverified runtime LLM generation.
+
+When evidence is incomplete or contradictory, the insight must communicate that nuance clearly.
+
+## 5.3 Ingredient Intelligence
+
+Rankwise should help users understand the ingredients used in packaged foods.
+
+Examples:
+- Different vegetable oils.
+- Saturated and unsaturated fats.
+- Added sugars and sweeteners.
+- Preservatives.
+- Artificial colours.
+- Emulsifiers.
+- Stabilizers.
+- Whole grains.
+- Artificial flavouring agents.
+
+The platform must avoid automatically labelling an ingredient as harmful simply because it is unfamiliar or artificial.
+
+For example:
+- Palm oil should be evaluated using its actual fatty acid composition and relevant nutritional evidence.
+- Palm oil must not automatically be equated with trans fat.
+- Preservatives and additives should be evaluated using credible safety evidence and applicable regulatory information.
+- Products containing vegetable fats should be evaluated using their complete nutritional and ingredient composition.
+
+The purpose is to provide context, not create unnecessary fear around ingredients.
+
+---
+
+# 6. Product Database and Data Management
+
+Rankwise requires a structured database containing verified information about food products.
+
+## 6.1 Product Data Structure
+
+Each product should ideally contain:
+
+**Identification**
+- Unique product ID.
+- Product name.
+- Brand.
+- Category.
+- Subcategory.
+- Product description.
+- Product image.
+- Barcode, when available.
+
+**Packaging**
+- Package weight or volume.
+- Serving size.
+- Number of servings, when available.
+
+**Nutritional Information**
+- Calories.
+- Total carbohydrates.
+- Total sugars.
+- Added sugars.
+- Protein.
+- Fibre.
+- Total fat.
+- Saturated fat.
+- Trans fat.
+- Sodium.
+
+**Ingredients**
+- Complete ingredient list.
+- Oil and fat sources.
+- Preservatives.
+- Colours.
+- Flavouring agents.
+- Sweeteners.
+- Emulsifiers.
+- Stabilizers.
+- Allergens.
+
+**Additional Information**
+- Processing-related characteristics, when reliable data exists.
+- Country or market.
+- Manufacturer.
+- Data source.
+- Date last verified.
+- Data completeness.
+- Verification status.
+
+## 6.2 Initial Data Sources
+
+Potential sources include:
+
+**Open Food Facts**
+- Product names.
+- Brands.
+- Barcode information.
+- Nutritional values.
+- Ingredient lists.
+- Product images.
+
+**Government Nutritional Databases**
+- Food composition information.
+- Standardized nutritional references.
+- Ingredient-related nutritional data.
+
+**Manufacturer Information**
+- Official product labels.
+- Product specifications.
+- Nutritional declarations.
+- Ingredient information.
+
+**Regional Data Sources**
+- FSSAI-related resources and Indian food product information.
+- Any other food database or government approved guidelines or databases
+
+The availability, licensing, accuracy, and permitted usage of each source must be verified before integration.
+
+## 6.3 Data Quality Requirements
+
+The platform must:
+- Avoid inventing missing nutritional values.
+- Distinguish between zero, unknown, unavailable, and not applicable.
+- Track the source of each data field.
+- Record when product information was last verified.
+- Identify incomplete product records.
+- Avoid presenting unverified data as authoritative.
+- Handle different regional product formulations separately.
+
+For example, the same branded product may have different ingredients or nutritional values across different countries or markets (e.g., India vs. future international markets).
+
+These regional formulations must be separated via the `market` field (`"IN"` for India MVP) and should not automatically be treated as identical.
+
+## 6.4 Initial Dataset
+
+The first version should use a manageable, curated dataset.
+
+The objective is to establish reliable comparisons across a limited number of categories before expanding to a large product database.
+
+Initial categories should prioritize:
+- Chocolate and confectionery.
+- Biscuits.
+- Chips and savoury snacks.
+- Ice cream and frozen desserts.
+- Packaged beverages.
+
+The dataset should contain multiple products and brands within each category to enable meaningful comparisons.
+
+---
+
+# 7. Intelligent Recommendation Engine
+
+The recommendation engine should combine natural-language understanding, product retrieval, category classification, nutritional scoring, and ranking.
+
+## 7.1 Recommendation Workflow
+
+1. User enters a craving or search query.
+2. Deterministic search engine normalizes tokens, expands craving synonyms/adjectives, and applies typo-tolerant fuzzy matching.
+3. System scores relevance across `search_tags`, category, brand, name, and ingredients.
+4. Products are filtered for relevance and nutritional preference signals (e.g., `low-sugar`, `high-protein`).
+5. Nutritional data is already standardized per 100g/100ml (`NULL != 0`).
+6. Deterministic scoring engine calculates Rankwise Scores.
+7. Products are ranked by composite relevance + Rankwise Score.
+8. Suitable higher-scoring alternatives are identified within the same category.
+9. Deterministic explanations and matched FSSAI/ICMR-NIN/WHO insight cards are returned in <50ms.
+
+## 7.2 Ranking Logic
+
+The ranking process should consider:
+- Relevance to the user's query.
+- Similarity to the original craving.
+- Product category.
+- Nutritional score.
+- Data completeness.
+- User-specified preferences.
+
+The system should not rank products solely by their numerical health score if they are irrelevant to the user's original request.
+
+## 7.3 Recommendation Transparency
+
+Every recommendation should explain:
+- Why the product was selected.
+- How it relates to the original craving.
+- Why it ranks above other alternatives.
+- Which nutritional factors influenced the ranking.
+- Whether important information is missing.
+
+---
+
+# 8. User Interface and Experience
+
+Rankwise should have a modern, minimal, intuitive, and premium user interface.
+
+The design should communicate trust, clarity, and simplicity.
+
+## 8.1 Design Direction
+
+Suggested visual identity:
+- Clean and modern interface.
+- White and light neutral backgrounds.
+- Green or emerald accents.
+- Dark navy text.
+- Subtle shadows.
+- Rounded cards.
+- Clear typography.
+- Accessible contrast.
+- Consistent spacing.
+
+The design should be suitable for both light and dark modes.
+
+Avoid making the application look like a traditional calorie tracker or restrictive dieting application.
+
+## 8.2 Home Screen & Instant Search UX
+
+The home screen should include:
+
+**Primary Heading**
+
+"What are you craving today?"
+
+**Search Bar & Typeahead**
+
+Users can enter natural-language cravings or search for specific products with Blinkit/Zomato-style debounced instant typeahead suggestions, locally persisted Recent Searches, and trending Indian craving chips.
+
+**"At a Shop? Compare What's on the Shelf" Entry Card**
+
+Opens the dedicated Shelf Compare workflow allowing shoppers to enter 2–6 packets physically on a shelf and rank them immediately by Rankwise Score (with transparent `closest_sibling` fallback when an exact flavour variant is missing).
+
+**Category Cards**
+
+- Chocolate.
+- Biscuits.
+- Chips.
+- Ice Cream.
+- Drinks.
+- Snacks.
+- Breakfast.
+- Dairy.
+- Frozen Foods.
+
+**Additional Sections**
+- Popular searches.
+- Trending comparisons.
+- Recently viewed products.
+- Suggested discoveries.
+
+## 8.3 Search Results Screen
+
+Display:
+- Interpreted craving or search query.
+- Relevant product cards.
+- Product images.
+- Product names.
+- Brand names.
+- Rankwise Scores.
+- Ranking position.
+- Short explanations.
+- Filters and sorting options.
+
+Users should be able to open individual products or compare multiple products.
+
+## 8.4 Product Details Screen
+
+Display:
+- Product image.
+- Product name and brand.
+- Rankwise Score.
+- Category ranking.
+- Nutritional breakdown.
+- Ingredient analysis.
+- Advantages and disadvantages.
+- AI-generated explanation.
+- Data source, last verified date, and explicit physical-label cross-check notice.
+- Habit Upgrade Ladder ("Level Up Your Habit" tip showing packaged swaps and whole-food alternatives).
+- Similar alternatives.
+
+## 8.5 Comparison Screen
+
+Display multiple products side by side.
+
+Highlight:
+- Nutritional differences.
+- Ingredient differences.
+- Rankwise Scores.
+- Important advantages and disadvantages.
+- Missing data.
+- Final comparison explanation.
+
+The comparison must remain readable on mobile screens.
+
+## 8.6 Actionable "Where to Buy", Nearby Stores & Safety Gate
+
+- **First-Launch Safety, Allergy & Zero-Sponsorship Gate:** A hard-blocking full-screen acknowledgment gate shown on first launch (persisted under a versioned key) covering medical/allergy disclaimer (always cross-check physical wrappers), zero brand sponsorships/editorial independence, and data freshness. Users can revisit it anytime via the "Terms & Safety" header link.
+- **Where to Buy:** Product Details and Comparison screens provide zero-cost, one-tap action links so users can find their chosen product immediately without Rankwise acting as a delivery marketplace:
+  - Search links to **Blinkit**, **Swiggy Instamart**, **Zepto**, and **BigBasket** pre-filled with `<Brand> <Product Name>`.
+  - A **"Find Nearby Stores"** button opening Google Maps to locate nearby supermarkets and grocery stores.
+
+## 8.7 User Preferences
+
+The application may allow users to configure:
+- Dietary preferences.
+- Food allergies.
+- Ingredient restrictions.
+- Preferred food categories.
+- Nutritional priorities.
+
+Personalized recommendations must clearly distinguish user preferences from general nutritional rankings.
+
+Allergy-related filtering must be cautious and must not guarantee allergen safety based on incomplete product labels.
+
+---
+
+# 9. Actionable "Where to Buy" Links & Future Integrations
+
+Rankwise operates as a standalone food intelligence application, not a grocery delivery platform.
+
+## 9.1 MVP Deep-Link Actions (Zero Paid APIs)
+
+On Product Detail and Comparison screens, Rankwise provides instant search deep links so users can look up or purchase their selected product on:
+- **Blinkit** (`https://blinkit.com/s/?q=...`)
+- **Swiggy Instamart** (`https://www.swiggy.com/instamart/search?query=...`)
+- **Zepto** (`https://www.zeptonow.com/search?query=...`)
+- **BigBasket** (`https://www.bigbasket.com/ps/?q=...`)
+- **Find Nearby Stores** via Google Maps (`https://www.google.com/maps/search/?api=1&query=supermarket+grocery+store+near+me`)
+
+## 9.2 Potential Future API Integrations
+
+Possible future Indian platforms include:
+- Swiggy Instamart.
+- Blinkit.
+- Zepto.
+- BigBasket.
+- Amazon Fresh India.
+- Other authorized Indian grocery retailers (with architecture extensible to future international markets).
+
+Integrations must use authorized APIs, official partnerships, or other explicitly permitted data-access methods.
+
+The availability of these integrations must not be assumed.
+
+Unauthorized scraping should not be part of the product architecture.
+
+---
+
+# 10. Deterministic Architecture and Technical Requirements
+
+Rankwise executes 100% deterministic evaluation, search, comparison narration, and scientific insight matching at runtime—eliminating external LLM API latency, token quotas, and hallucination risks.
+
+## 10.1 Proposed Technology Stack
+
+**Mobile Application**
+- React Native (Expo + Expo Router + TypeScript) — 3-tab mobile UX (`Home`, `Explore`, `Compare`) + `Product Details`.
+
+**Future Web Application**
+- React / Expo Web + TypeScript.
+
+**Backend**
+- Python 3.11+ + FastAPI + REST APIs.
+
+**Database**
+- PostgreSQL 16 (`pg_trgm` for fuzzy search + optional `pgvector` for scientific reference indexing).
+
+**Search & Data Processing**
+- Python + PostgreSQL `pg_trgm` / deterministic token & edit-distance fuzzy search + pre-indexed craving `search_tags`.
+
+**Scientific Knowledge Grounding**
+- Curated FSSAI, ICMR-NIN, and WHO evidence store (`scientific_chunks`) surfaced deterministically via contextual insight cards.
+
+**Infrastructure**
+- Cloud-hosted backend.
+- Secure database.
+- Appropriate caching.
+- Monitoring and logging.
+
+These technologies are proposed choices and may be revised during implementation.
+
+## 10.2 Major Backend Modules
+
+The backend should be organized into independent modules.
+
+1. **Product Data Module**
+   - Product ingestion.
+   - Product storage.
+   - Product updates.
+   - Data validation.
+
+2. **Nutrition Normalization Module**
+   - Standardization of nutritional values.
+   - Serving-size conversions.
+   - Unit conversions.
+   - Missing-data handling.
+
+3. **Scoring Engine**
+   - Category-specific scoring.
+   - Deterministic calculations.
+   - Score explanations.
+   - Scoring validation.
+
+4. **Search and Retrieval Module**
+   - Product search.
+   - Category filtering.
+   - Natural-language query retrieval.
+
+5. **Recommendation Engine**
+   - Product relevance.
+   - Similarity matching.
+   - Alternative recommendations.
+   - Product ranking.
+
+6. **Deterministic Explanation & Comparison Module**
+   - Product comparison explanations.
+   - Ingredient trade-off observations.
+
+7. **Scientific Insight Grounding Module**
+   - Curated FSSAI, ICMR-NIN, and WHO evidence ingestion.
+   - Deterministic flag-to-insight matching and source attribution.
+
+8. **User Management Module**
+   - User preferences.
+   - Saved products.
+   - Comparison history.
+
+Each module should be independently testable.
+
+---
+
+# 11. MVP Scope
+
+The first version should focus on establishing the fundamental product experience and validating the core concept.
+
+## 11.1 Features Included in MVP
+
+1. Mobile-first application interface.
+2. Home screen with food categories.
+3. Natural-language craving search.
+4. Product search.
+5. Curated food product database.
+6. Product detail pages.
+7. Nutritional information display.
+8. Ingredient information display.
+9. Deterministic Rankwise scoring engine.
+10. Category-aware product ranking.
+11. Product comparison.
+12. Alternative product recommendations and "Level Up Your Habit" Habit Upgrade Ladder.
+13. Deterministic comparison explanations, "At a Shop? Shelf Compare" (`POST /api/v1/shelf-compare`), and contextual scientific insight cards (FSSAI / ICMR-NIN / WHO).
+14. Actionable "Where to Buy" links (Blinkit, Swiggy Instamart, Zepto, BigBasket) and "Find Nearby Stores" (Google Maps).
+15. Hard-blocking Safety/Allergy/Zero-Sponsorship Gate, data completeness, and source/freshness indicators.
+
+## 11.2 Features Excluded from Initial MVP
+
+The following should be considered future enhancements:
+
+- Grocery delivery.
+- Payment processing.
+- Real-time grocery inventory synchronization.
+- Complex health-profile management.
+- Meal planning.
+- Calorie tracking.
+- Subscription systems.
+- Barcode scanning.
+- Extensive wearable integrations.
+- Advanced personalized medical nutrition recommendations.
+
+These exclusions are intended to keep the initial product focused.
+
+---
+
+# 12. Non-Functional Requirements
+
+## 12.1 Performance
+- Search results should load quickly.
+- Product comparisons should be responsive.
+- Scoring calculations should be efficient.
+- Frequently accessed information should be cached where appropriate.
+
+## 12.2 Reliability
+- Nutritional calculations must be reproducible.
+- Product information should be traceable to sources.
+- Missing data must be handled safely.
+- AI-generated explanations must be grounded in retrieved information.
+
+## 12.3 Scalability
+- Support an expanding product database.
+- Support additional food categories.
+- Support regional product variations.
+- Allow future grocery platform integrations.
+- Support increasing numbers of users.
+
+## 12.4 Security and Privacy
+- Secure user authentication.
+- Protect user information.
+- Use secure API communication.
+- Avoid unnecessary collection of personal data.
+- Follow applicable data protection requirements.
+
+## 12.5 Maintainability
+- Modular backend architecture.
+- Independently testable scoring algorithms.
+- Documented APIs.
+- Version-controlled scoring methodology.
+- Clear data provenance.
+
+---
+
+# 13. Scientific and Ethical Considerations
+
+Rankwise must follow these principles:
+
+1. Do not make unsupported nutritional or medical claims.
+2. Do not automatically label foods as healthy or unhealthy.
+3. Do not penalize ingredients without sufficient scientific justification.
+4. Do not treat missing nutritional information as zero.
+5. Do not fabricate product data or scientific references.
+6. Distinguish nutritional facts from interpretations.
+7. Communicate uncertainty when scientific evidence is inconclusive.
+8. Make scoring methodology transparent.
+9. Avoid unnecessarily restrictive or fear-based food recommendations.
+10. Clearly communicate that the platform provides general food decision support, not medical advice.
+
+The system should prioritize evidence-based comparisons rather than marketing claims or arbitrary ingredient classifications.
+
+---
+
+# 14. Success Metrics
+
+The MVP should be evaluated using measurable indicators.
+
+Potential metrics include:
+
+**Product Data**
+- Number of verified products.
+- Percentage of products with complete nutritional information.
+- Data freshness.
+- Number of supported categories.
+
+**Recommendation Quality**
+- Relevance of retrieved products.
+- User satisfaction with recommendations.
+- Relevance of suggested alternatives.
+- Accuracy of category classification.
+
+**Scoring Quality**
+- Consistency of scoring calculations.
+- Correct handling of missing values.
+- Agreement with the documented scoring methodology.
+- Quality of category-specific comparisons.
+
+**User Experience**
+- Search-to-product interaction rate.
+- Number of completed comparisons.
+- Repeat usage.
+- User feedback.
+
+**AI Quality**
+- Accuracy of product explanations.
+- Validity of scientific citations.
+- Rate of unsupported claims.
+- Response latency and cost.
+
+---
+
+# 15. Future Enhancements
+
+After validating the MVP, Rankwise may expand into:
+
+1. Authorized grocery store integrations.
+2. Real-time product availability.
+3. Barcode-based product lookup.
+4. More comprehensive international food databases.
+5. Personalized nutritional preferences.
+6. Advanced ingredient intelligence.
+7. Regional product comparisons.
+8. Product price comparisons.
+9. User reviews and community feedback.
+10. Web application.
+11. Advanced AI food assistant.
+12. Premium AI-powered features, if justified by user demand.
+
+The platform should expand based on actual user requirements and validated product value.
+
+---
+
+# 16. Final Product Definition
+
+Rankwise is an AI-powered food intelligence platform that understands what users crave, identifies relevant food products, evaluates their nutritional composition, and ranks them using transparent, evidence-based scoring algorithms.
+
+Its primary purpose is not to tell users what they should stop eating.
+
+Its purpose is to help them make smarter decisions among the foods they already enjoy.
+
+**Rankwise — Rank your cravings. Choose smarter.**
