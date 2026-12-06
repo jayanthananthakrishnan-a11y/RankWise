@@ -17,6 +17,6 @@ services:
       - key: SQL_ECHO
         value: "false"
       - key: ALLOWED_ORIGINS
-        value: "*"
+        value: '["*"]'
       - key: DATABASE_URL
         sync: false
