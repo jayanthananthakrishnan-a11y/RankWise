@@ -12,7 +12,8 @@ from app.api.v1.compare import router as compare_router
 from app.api.v1.craving import router as craving_router
 from app.api.v1.products import router as products_router
 from app.config import get_settings
-from app.database import check_db_health, get_db, init_db
+from app.database import async_session_factory, check_db_health, get_db, init_db
+from app.services.catalog_maintenance import recategorize_and_refresh
 from app.services.scoring_engine import SCORING_VERSION
 
 settings = get_settings()
@@ -20,8 +21,11 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Ensure database schema and search indexes exist on startup."""
+    """Ensure database schema, indexes, and category hygiene are ready on startup."""
     await init_db()
+    if settings.app_env != "test":
+        async with async_session_factory() as session:
+            await recategorize_and_refresh(session)
     yield
 
 

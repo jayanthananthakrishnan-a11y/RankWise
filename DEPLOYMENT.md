@@ -68,6 +68,7 @@ git push -u origin main
    - `DATABASE_URL` = your Supabase Transaction Pooler URI (`:6543`)
    - `ALLOWED_ORIGINS` = `*` (or your deployed Expo Web domain)
 5. Deploy and verify `https://<your-service>.onrender.com/health` returns `200 OK` with `"database": "connected"` and `"engine_mode": "deterministic"`.
+   - **Automatic Startup Category & Tag Hygiene:** On service boot, FastAPI `lifespan` runs `recategorize_and_refresh` (`app/services/catalog_maintenance.py`), idempotently verifying product categories, rescoring any moved items, and refreshing `search_tags` in Supabase PostgreSQL. You can also run `python -m scripts.recategorize_products` manually against any database.
 
 ---
 

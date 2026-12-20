@@ -34,20 +34,36 @@ _STOPWORDS = {
 # Maps everyday craving adjectives/nouns to canonical search tags & categories
 _ADJECTIVE_EXPANSIONS: dict[str, tuple[set[str], set[CanonicalCategory]]] = {
     "hot": (
-        {"hot", "spicy", "masala", "savory"},
-        {"instant_and_ready_to_eat", "chips_and_savoury"},
+        {"hot", "spicy", "masala"},
+        {"chips_and_savoury", "instant_and_ready_to_eat"},
     ),
     "spicy": (
-        {"spicy", "hot", "masala", "tangy"},
+        {"spicy", "hot", "masala"},
+        {"chips_and_savoury", "instant_and_ready_to_eat"},
+    ),
+    "spice": (
+        {"spicy", "hot", "masala"},
+        {"chips_and_savoury", "instant_and_ready_to_eat"},
+    ),
+    "chilli": (
+        {"spicy", "hot", "masala"},
+        {"chips_and_savoury", "instant_and_ready_to_eat"},
+    ),
+    "chili": (
+        {"spicy", "hot", "masala"},
         {"chips_and_savoury", "instant_and_ready_to_eat"},
     ),
     "masala": (
         {"masala", "spicy", "hot"},
         {"chips_and_savoury", "instant_and_ready_to_eat"},
     ),
+    "cream": (
+        {"creamy", "smooth"},
+        {"ice_cream_and_frozen_desserts", "dairy_and_spreads", "biscuits_and_cookies"},
+    ),
     "creamy": (
         {"creamy", "smooth"},
-        {"ice_cream_and_frozen_desserts", "dairy_and_spreads", "chocolate_and_confectionery"},
+        {"ice_cream_and_frozen_desserts", "dairy_and_spreads"},
     ),
     "cold": (
         {"cold", "refreshing"},
@@ -58,6 +74,10 @@ _ADJECTIVE_EXPANSIONS: dict[str, tuple[set[str], set[CanonicalCategory]]] = {
         {"packaged_beverages", "ice_cream_and_frozen_desserts"},
     ),
     "chocolatey": (
+        {"chocolatey", "cocoa", "dark-chocolate"},
+        {"chocolate_and_confectionery", "biscuits_and_cookies", "ice_cream_and_frozen_desserts"},
+    ),
+    "chocolaty": (
         {"chocolatey", "cocoa", "dark-chocolate"},
         {"chocolate_and_confectionery", "biscuits_and_cookies", "ice_cream_and_frozen_desserts"},
     ),
@@ -145,6 +165,8 @@ _CATEGORY_SYNONYMS: dict[str, CanonicalCategory] = {
     "ice": "ice_cream_and_frozen_desserts",
     "icecream": "ice_cream_and_frozen_desserts",
     "kulfi": "ice_cream_and_frozen_desserts",
+    "gelato": "ice_cream_and_frozen_desserts",
+    "sorbet": "ice_cream_and_frozen_desserts",
     "frozen": "ice_cream_and_frozen_desserts",
     "dessert": "ice_cream_and_frozen_desserts",
     "drink": "packaged_beverages",
@@ -203,6 +225,8 @@ class CravingIntent:
     nutritional_focus: list[str]
     fuzzy_corrections: dict[str, str]
     intent_summary: str
+    phrase_locked_categories: tuple[CanonicalCategory, ...] = ()
+    literal_phrases: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,6 +237,16 @@ class RankedCravingMatch:
     relevance_score: float
     combined_score: float
     match_reasons: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class CravingSearchResult:
+    """Paginated, sorted, and category-summarized craving search result."""
+
+    intent: CravingIntent
+    total_matches: int
+    category_counts: dict[str, int]
+    matches: list[RankedCravingMatch]
 
 
 def _normalize_query(query: str) -> str:
@@ -302,15 +336,24 @@ def extract_craving_intent(query: str) -> CravingIntent:
 
     cat_votes: dict[CanonicalCategory, int] = {}
     target_tags: set[str] = set()
+    phrase_locked_categories: list[CanonicalCategory] = []
+    literal_phrases: list[str] = []
 
-    if "ice cream" in norm or "ice-cream" in norm:
+    if "ice cream" in norm or "ice-cream" in norm or "icecream" in expanded_tokens:
         cat_votes["ice_cream_and_frozen_desserts"] = (
-            cat_votes.get("ice_cream_and_frozen_desserts", 0) + 3
+            cat_votes.get("ice_cream_and_frozen_desserts", 0) + 6
         )
         target_tags.update({"creamy", "cold", "sweet"})
+        phrase_locked_categories.append("ice_cream_and_frozen_desserts")
+        literal_phrases.extend(["ice cream", "icecream", "kulfi", "frozen dessert"])
+        # Prevent isolated "ice" / "cream" tokens from matching random biscuits/noodles
+        expanded_tokens = [t for t in expanded_tokens if t not in {"ice", "cream"}]
     if "cold drink" in norm:
-        cat_votes["packaged_beverages"] = cat_votes.get("packaged_beverages", 0) + 3
+        cat_votes["packaged_beverages"] = cat_votes.get("packaged_beverages", 0) + 6
         target_tags.update({"cold", "refreshing"})
+        phrase_locked_categories.append("packaged_beverages")
+        literal_phrases.extend(["cold drink", "soft drink", "soda", "cola"])
+        expanded_tokens = [t for t in expanded_tokens if t not in {"cold", "drink"}]
 
     for tok in expanded_tokens:
         if tok in _CATEGORY_SYNONYMS:
@@ -377,6 +420,8 @@ def extract_craving_intent(query: str) -> CravingIntent:
         nutritional_focus=nutritional_focus,
         fuzzy_corrections=fuzzy_corrections,
         intent_summary=summary,
+        phrase_locked_categories=tuple(dict.fromkeys(phrase_locked_categories)),
+        literal_phrases=tuple(dict.fromkeys(literal_phrases)),
     )
 
 
@@ -402,6 +447,13 @@ def _get_product_tags(product: Product) -> set[str]:
     )
 
 
+def _word_match(kw: str, text: str) -> bool:
+    """Whole-word match for short tokens (<=4 chars), prefix word-boundary otherwise."""
+    if len(kw) <= 4:
+        return bool(re.search(rf"\b{re.escape(kw)}\b", text))
+    return bool(re.search(rf"\b{re.escape(kw)}", text))
+
+
 def score_product_relevance(
     product: Product,
     intent: CravingIntent,
@@ -420,12 +472,17 @@ def score_product_relevance(
     name_tokens = _WORD_RE.findall(name_low)
     brand_tokens = _WORD_RE.findall(brand_low)
     sub_tokens = _WORD_RE.findall(f"{sub_low} {cat_low}")
-    ing_tokens = _WORD_RE.findall(ing_low)
+
+    # Phrase lock guard (e.g. "ice cream" stays in Ice Cream & Frozen Desserts unless literally in name/sub)
+    if intent.phrase_locked_categories and product.category not in intent.phrase_locked_categories:
+        name_sub = f"{name_low} {sub_low}"
+        if not any(phrase in name_sub for phrase in intent.literal_phrases):
+            return 0.0, []
 
     # 1. Indexed search_tags match (primary sensory/adjective signal)
     tag_hits = sorted(set(intent.target_tags) & prod_tags)
     if tag_hits:
-        score += min(42.0, 20.0 * len(tag_hits))
+        score += min(44.0, 22.0 * len(tag_hits))
         reasons.append(f"Matches {', '.join(tag_hits[:3])}")
 
     # 2. Category alignment (only award when query actually carried category/adjective signal)
@@ -436,46 +493,55 @@ def score_product_relevance(
         if not tag_hits:
             reasons.append(f"In {product.category.replace('_', ' ')}")
 
-    # 3. Multi-field weighted exact + fuzzy token matching
+    # 3. Multi-field weighted exact + fuzzy token matching (no loose ingredient substring noise)
     exact_field_hits = 0
     fuzzy_field_hits = 0
+    primary_field_hit = False
     matched_terms: list[str] = []
 
     for kw in intent.keywords:
         if len(kw) < 2:
             continue
         hit = False
-        if re.search(rf"\b{re.escape(kw)}", name_low):
-            score += 26.0
+        if _word_match(kw, name_low):
+            score += 28.0
             hit = True
+            primary_field_hit = True
             exact_field_hits += 1
         elif any(_is_fuzzy_token_match(kw, nt) for nt in name_tokens):
-            score += 16.0
+            score += 17.0
             hit = True
+            primary_field_hit = True
             fuzzy_field_hits += 1
 
-        if re.search(rf"\b{re.escape(kw)}", brand_low) or any(
+        if _word_match(kw, brand_low) or any(
             _is_fuzzy_token_match(kw, bt) for bt in brand_tokens
         ):
             score += 18.0
             hit = True
+            primary_field_hit = True
 
         if (
-            re.search(rf"\b{re.escape(kw)}", sub_low)
-            or kw in cat_low
+            _word_match(kw, sub_low)
+            or bool(re.search(rf"\b{re.escape(kw)}\b", cat_low))
             or any(_is_fuzzy_token_match(kw, st) for st in sub_tokens)
         ):
             score += 14.0
             hit = True
+            primary_field_hit = True
 
-        if re.search(rf"\b{re.escape(kw)}", ing_low) or any(
-            _is_fuzzy_token_match(kw, it) for it in ing_tokens[:40]
-        ):
+        # Strict whole-word match in ingredients (never loose prefix/fuzzy hits in ingredients)
+        if re.search(rf"\b{re.escape(kw)}\b", ing_low):
             score += 8.0
             hit = True
 
         if hit and kw not in matched_terms:
             matched_terms.append(kw)
+
+    for phrase in intent.literal_phrases:
+        if phrase in name_low or phrase in sub_low:
+            score += 30.0
+            primary_field_hit = True
 
     if matched_terms:
         reasons.append(f"Matches '{', '.join(matched_terms[:3])}'")
@@ -504,10 +570,14 @@ def score_product_relevance(
             score += 12.0
             reasons.append(f"Lower calorie ({product.calories_kcal:g} kcal)")
 
-    # 5. Guardrail: if user explicitly asked for sensory descriptors (e.g., "hot", "chocolatey", "creamy")
-    # and the product misses ALL target tags & keyword hits, strongly demote it.
-    if intent.target_tags and not tag_hits and not matched_terms:
+    # 5. Guardrails against loose off-category bleed:
+    # - Sensory queries without tag or primary-field hits are demoted.
+    if intent.target_tags and not tag_hits and not primary_field_hit:
         score *= 0.25
+    # - Off-category items cannot surface solely on weak ingredient mentions when category signal is active.
+    if intent.has_category_signal and product.category not in intent.categories:
+        if not tag_hits and not primary_field_hit:
+            return 0.0, []
 
     return min(100.0, round(score, 2)), reasons
 
@@ -517,15 +587,18 @@ async def search_by_craving(
     query: str,
     *,
     market: str = "IN",
-    limit: int = 10,
-) -> tuple[CravingIntent, list[RankedCravingMatch]]:
+    category: str | None = None,
+    sort_by: str = "score_desc",
+    limit: int | None = None,
+    offset: int = 0,
+) -> CravingSearchResult:
     """Fast deterministic craving & adjective search across all Indian products."""
     intent = extract_craving_intent(query)
 
     stmt = select(Product).where(Product.market == market.upper())
     candidates = list((await session.scalars(stmt)).all())
 
-    matches: list[RankedCravingMatch] = []
+    all_matches: list[RankedCravingMatch] = []
     for prod in candidates:
         relevance, reasons = score_product_relevance(prod, intent)
         if relevance < 16.0:
@@ -533,7 +606,7 @@ async def search_by_craving(
 
         rw_score = float(prod.rankwise_score) if prod.rankwise_score is not None else 40.0
         combined = round(relevance * 0.65 + rw_score * 0.35, 2)
-        matches.append(
+        all_matches.append(
             RankedCravingMatch(
                 product=prod,
                 relevance_score=relevance,
@@ -542,15 +615,57 @@ async def search_by_craving(
             )
         )
 
-    matches.sort(
-        key=lambda m: (
-            m.combined_score,
-            m.relevance_score,
-            m.product.rankwise_score or 0.0,
-        ),
-        reverse=True,
+    category_counts: dict[str, int] = {}
+    for m in all_matches:
+        cat = m.product.category
+        category_counts[cat] = category_counts.get(cat, 0) + 1
+
+    filtered = (
+        [m for m in all_matches if m.product.category == category]
+        if category
+        else all_matches
     )
-    return intent, matches[:limit]
+
+    if sort_by == "score_asc":
+        filtered.sort(
+            key=lambda m: (
+                m.product.rankwise_score is None,
+                m.product.rankwise_score if m.product.rankwise_score is not None else 9999.0,
+                -m.relevance_score,
+                m.product.name.lower(),
+            )
+        )
+    elif sort_by == "name_asc":
+        filtered.sort(key=lambda m: (m.product.name.lower(), -(m.product.rankwise_score or -1.0)))
+    elif sort_by == "relevance":
+        filtered.sort(
+            key=lambda m: (
+                m.combined_score,
+                m.relevance_score,
+                m.product.rankwise_score or -1.0,
+            ),
+            reverse=True,
+        )
+    else:
+        # Default "score_desc": healthiest first (highest Rankwise Score descending, NULLs last)
+        filtered.sort(
+            key=lambda m: (
+                m.product.rankwise_score is not None,
+                m.product.rankwise_score if m.product.rankwise_score is not None else -1.0,
+                m.relevance_score,
+                m.combined_score,
+            ),
+            reverse=True,
+        )
+
+    total_matches = len(filtered)
+    page = filtered[offset : offset + limit] if limit is not None else filtered[offset:]
+    return CravingSearchResult(
+        intent=intent,
+        total_matches=total_matches,
+        category_counts=category_counts,
+        matches=page,
+    )
 
 
 async def fuzzy_search_products(
@@ -577,8 +692,8 @@ async def fuzzy_search_products(
     norm_q = _normalize_query(query)
     for prod in candidates:
         relevance, _ = score_product_relevance(prod, intent)
-        # Boost direct phrase substring matches in name or brand
-        if norm_q in prod.name.lower() or norm_q in prod.brand.lower():
+        # Boost direct phrase matches in name or brand (word-bounded for short tokens)
+        if _word_match(norm_q, prod.name.lower()) or _word_match(norm_q, prod.brand.lower()):
             relevance += 35.0
         if relevance >= 14.0:
             scored.append((relevance, prod))
@@ -586,7 +701,9 @@ async def fuzzy_search_products(
     if sort_by == "score_desc":
         scored.sort(
             key=lambda item: (
-                item[0] * 0.6 + (item[1].rankwise_score or 0.0) * 0.4,
+                item[1].rankwise_score is not None,
+                item[1].rankwise_score if item[1].rankwise_score is not None else -1.0,
+                item[0],
                 item[1].name,
             ),
             reverse=True,

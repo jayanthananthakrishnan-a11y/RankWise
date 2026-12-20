@@ -109,19 +109,6 @@ export default function ExploreScreen() {
     if (q.length >= 2) recordSearch(q);
   };
 
-  const cycleSort = () => {
-    setSortBy((prev) =>
-      prev === 'score_desc' ? 'score_asc' : prev === 'score_asc' ? 'name_asc' : 'score_desc'
-    );
-  };
-
-  const sortLabel =
-    sortBy === 'score_desc'
-      ? 'Score: High → Low'
-      : sortBy === 'score_asc'
-      ? 'Score: Low → High'
-      : 'Name: A → Z';
-
   return (
     <View style={styles.screen}>
       <View style={styles.controlsWrap}>
@@ -246,10 +233,28 @@ export default function ExploreScreen() {
           <Text style={styles.countText}>
             {total} {total === 1 ? 'product' : 'products'} in India
           </Text>
-          <Pressable onPress={cycleSort} style={styles.sortBtn}>
-            <Ionicons name="swap-vertical" size={14} color={COLORS.emerald} />
-            <Text style={styles.sortText}>{sortLabel}</Text>
-          </Pressable>
+          <View style={styles.sortGroup}>
+            {(
+              [
+                { key: 'score_desc', label: 'Best First' },
+                { key: 'score_asc', label: 'Lowest First' },
+                { key: 'name_asc', label: 'A–Z' },
+              ] as const
+            ).map((opt) => {
+              const active = sortBy === opt.key;
+              return (
+                <Pressable
+                  key={opt.key}
+                  onPress={() => setSortBy(opt.key)}
+                  style={[styles.sortChip, active && styles.sortChipActive]}
+                >
+                  <Text style={[styles.sortChipText, active && styles.sortChipTextActive]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </View>
 
@@ -266,7 +271,15 @@ export default function ExploreScreen() {
           data={products}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          initialNumToRender={12}
+          windowSize={7}
           ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+          onEndReachedThreshold={0.35}
+          onEndReached={() => {
+            if (!loading && !loadingMore && products.length < total) {
+              fetchProducts(products.length, true);
+            }
+          }}
           renderItem={({ item }) => (
             <ProductCard
               product={item}
@@ -419,25 +432,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   countText: {
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.muted,
   },
-  sortBtn: {
+  sortGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.emeraldTint,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    gap: 6,
   },
-  sortText: {
-    fontSize: 12,
+  sortChip: {
+    backgroundColor: COLORS.surfaceMuted,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  sortChipActive: {
+    backgroundColor: COLORS.navy,
+    borderColor: COLORS.navy,
+  },
+  sortChipText: {
+    fontSize: 11,
     fontWeight: '700',
-    color: COLORS.emerald,
+    color: COLORS.slate,
+  },
+  sortChipTextActive: {
+    color: COLORS.white,
   },
   listContent: {
     padding: 14,

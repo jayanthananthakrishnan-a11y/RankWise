@@ -1,6 +1,6 @@
 """Pydantic request and response contracts for deterministic /compare and /craving."""
 
-from typing import Any
+from typing import Any, Literal
 import uuid
 
 from pydantic import BaseModel, Field, model_validator
@@ -57,7 +57,12 @@ class CravingRequest(BaseModel):
 
     query: str = Field(..., min_length=2, max_length=300)
     market: str = Field(default="IN", min_length=2, max_length=16)
-    limit: int = Field(default=10, ge=1, le=30)
+    category: str | None = Field(default=None, max_length=64)
+    sort_by: Literal["score_desc", "score_asc", "name_asc", "relevance"] = Field(
+        default="score_desc"
+    )
+    limit: int | None = Field(default=None, ge=1, le=1000)
+    offset: int = Field(default=0, ge=0)
 
 
 class InterpretedIntentSchema(BaseModel):
@@ -87,8 +92,12 @@ class CravingResponse(BaseModel):
 
     query: str
     market: str
+    sort_by: str = "score_desc"
+    limit: int | None = None
+    offset: int = 0
     interpreted_intent: InterpretedIntentSchema
     total_matches: int
+    category_counts: dict[str, int] = Field(default_factory=dict)
     results: list[CravingMatchItem]
     habit_ladder: HabitUpgradeLadderSchema | None = None
 

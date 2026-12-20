@@ -6,6 +6,7 @@ Invariant:
 """
 
 from dataclasses import dataclass, field
+import re
 from typing import Any, Literal
 
 UnitBasis = Literal["100g", "100ml", "per_serving"]
@@ -274,34 +275,36 @@ def extract_search_tags(
         tags.add(str(f).strip().lower())
 
     # Heat, spice & savoury meals ("hot", "spicy", "masala")
-    spice_words = (
-        "spicy", "masala", "chilli", "chili", "mirch", "pepper", "jalapeno",
-        "schezwan", "szechuan", "peri", "achaar", "achaari", "tandoori",
-        "hot & sweet", "hot and sweet", "paprika", "chatpata", "manchurian",
-        "ramen", "tom yum", "pudina", "garlic", "bhujia", "sev", "namkeen",
+    _spice_re = re.compile(
+        r"\b(?:spicy|masala|chill?i|mirch|pepper|jalapeno|schezwan|szechuan|"
+        r"peri[\s-]*peri|achaar[i]?|tandoori|hot\s*(?:&|and)\s*sweet|paprika|"
+        r"chatpata|manchurian|ramen|tom\s*yum|bhujia|sev|namkeen|flamin)\b",
+        re.IGNORECASE,
     )
-    warm_meal_words = ("noodle", "noodles", "soup", "soups", "curry", "pasta", "ready meal", "maggi", "yippee")
-    if any(w in text for w in spice_words) or "hot " in name_sub or name_sub.endswith(" hot"):
+    _warm_meal_re = re.compile(
+        r"\b(?:noodles?|soup|soups|curry|pasta|ready\s*meal|maggi|maggie|yippee)\b",
+        re.IGNORECASE,
+    )
+    if _spice_re.search(text) or re.search(r"\bhot\b", name_sub):
         tags.update({"hot", "spicy", "savory"})
-    if "masala" in text:
+    if re.search(r"\bmasala\b", text):
         tags.add("masala")
-    if category == "instant_and_ready_to_eat" and any(w in text for w in warm_meal_words):
+    if category == "instant_and_ready_to_eat" and _warm_meal_re.search(text):
         tags.update({"hot", "savory"})
-        if any(w in text for w in ("masala", "spice", "spices", "chilli", "chili", "pepper")):
+        if re.search(r"\b(?:masala|spice|spices|chill?i|pepper)\b", text):
             tags.add("spicy")
 
     # Tangy / citrus / fruity
-    if any(w in text for w in ("tangy", "achaari", "lime", "lemon", "orange", "citrus", "mango", "tomato", "ketchup")):
+    if re.search(r"\b(?:tangy|achaar[i]?|lime|lemon|orange|citrus|mango|tomato|ketchup)\b", text):
         tags.add("tangy")
-    if any(w in text for w in ("mango", "orange", "fruit", "berry", "strawberry", "pineapple", "apple")):
+    if re.search(r"\b(?:mango|orange|fruit|berry|strawberry|pineapple|apple)\b", text):
         tags.add("fruity")
 
     # Chocolate & sweetness
-    if category == "chocolate_and_confectionery" or any(
-        w in text for w in ("chocolate", "choco", "cocoa", "cacao", "brownie")
-    ):
+    _choco_re = re.compile(r"\b(?:chocolate|chocolat|choco|cocoa|cacao|brownie|nutella)\b", re.IGNORECASE)
+    if _choco_re.search(text) or "chocolate" in (subcategory or "").lower():
         tags.update({"chocolatey", "cocoa", "sweet"})
-    if "dark" in name_sub and ("chocolate" in text or "cocoa" in text):
+    if re.search(r"\bdark\b", name_sub) and _choco_re.search(text):
         tags.add("dark-chocolate")
 
     if (
@@ -311,30 +314,35 @@ def extract_search_tags(
         tags.add("sweet")
 
     # Textures: crunchy / crispy / creamy / smooth / cold / refreshing / fizzy
-    if category in ("chips_and_savoury", "biscuits_and_cookies") or any(
-        w in text for w in ("crunchy", "crispy", "crisp", "wafer", "chips", "muesli", "granola", "flakes", "rusk", "cracker", "nut", "almond")
+    if category in ("chips_and_savoury", "biscuits_and_cookies") or re.search(
+        r"\b(?:crunchy|crispy|crisp|wafer|chips|muesli|granola|flakes|rusk|cracker|almond|peanuts?)\b",
+        name_sub,
     ):
         tags.update({"crunchy", "crispy"})
 
-    if category in ("ice_cream_and_frozen_desserts", "dairy_and_spreads") or any(
-        w in text for w in ("creamy", "cream", "milk", "butter", "yogurt", "curd", "dahi", "cheese", "paneer", "spread", "vanilla", "kulfi")
-    ):
+    # Do NOT tag chocolates/noodles as "creamy" just because ingredients list "milk solids" or "cocoa butter"
+    _creamy_re = re.compile(
+        r"\b(?:creamy|cream|creme|icecream|mousse|ganache|kulfi|malai|yogurt|curd|dahi|milkshake|smoothie)\b",
+        re.IGNORECASE,
+    )
+    if category in ("ice_cream_and_frozen_desserts", "dairy_and_spreads") or _creamy_re.search(name_sub):
         tags.update({"creamy", "smooth"})
 
-    if category in ("ice_cream_and_frozen_desserts", "packaged_beverages") or any(
-        w in text for w in ("cold", "ice", "frozen", "coconut water", "juice", "soda", "cola", "refreshing")
+    if category in ("ice_cream_and_frozen_desserts", "packaged_beverages") or re.search(
+        r"\b(?:cold|iced|frozen|coconut\s*water|juice|soda|cola|refreshing|sorbet|kulfi)\b",
+        name_sub,
     ):
         tags.update({"cold", "refreshing"})
 
-    if any(w in text for w in ("carbonated", "soda", "cola", "fizzy")):
+    if re.search(r"\b(?:carbonated|soda|cola|fizzy)\b", name_sub):
         tags.update({"fizzy", "cold", "refreshing"})
 
     # Savoury, salty, cooking method, nuts, whole grains
-    if category in ("chips_and_savoury", "instant_and_ready_to_eat") or any(
-        w in text for w in ("salted", "salt", "savoury", "savory", "cheese", "paneer")
+    if category in ("chips_and_savoury", "instant_and_ready_to_eat") or re.search(
+        r"\b(?:salted|savoury|savory|cheese|paneer)\b", name_sub
     ):
         tags.add("savory")
-    if (sodium_mg is not None and sodium_mg >= 300.0) or "salted" in text:
+    if (sodium_mg is not None and sodium_mg >= 300.0) or re.search(r"\bsalted\b", name_sub):
         tags.add("salty")
 
     cooking_method = str(flags.get("cooking_method") or "").lower()

@@ -162,6 +162,9 @@ export interface CravingMatchItem {
 export interface CravingResponse {
   query: string;
   market: string;
+  sort_by?: string;
+  limit?: number | null;
+  offset?: number;
   interpreted_intent: {
     categories: string[];
     keywords: string[];
@@ -173,6 +176,7 @@ export interface CravingResponse {
     intent_summary: string;
   };
   total_matches: number;
+  category_counts?: Record<string, number>;
   results: CravingMatchItem[];
   habit_ladder: HabitUpgradeLadder | null;
 }
@@ -261,10 +265,24 @@ export const rankwiseApi = {
       body: JSON.stringify({ product_ids: productIds }),
     }),
 
-  searchCraving: (query: string, market = 'IN', limit = 10) =>
+  searchCraving: (params: {
+    query: string;
+    market?: string;
+    category?: string;
+    sort_by?: 'score_desc' | 'score_asc' | 'name_asc' | 'relevance';
+    limit?: number | null;
+    offset?: number;
+  }) =>
     request<CravingResponse>('/api/v1/craving', {
       method: 'POST',
-      body: JSON.stringify({ query, market, limit }),
+      body: JSON.stringify({
+        query: params.query,
+        market: params.market || 'IN',
+        category: params.category || null,
+        sort_by: params.sort_by || 'score_desc',
+        limit: params.limit === undefined ? 25 : params.limit,
+        offset: params.offset || 0,
+      }),
     }),
 
   shelfCompare: (items: ShelfItemInput[], market = 'IN') =>

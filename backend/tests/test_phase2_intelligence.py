@@ -144,7 +144,52 @@ async def test_craving_adjectives_sensory_and_fuzzy_typo_search(
     top_choc_names = [r["product"]["name"] for r in resp_choc.json()["results"][:3]]
     assert any("70% Dark Chocolate with Roasted Almonds" in n for n in top_choc_names)
 
-    # 5. Typo-tolerant query "bisket" across BOTH /craving and /products?q=bisket
+    # 5. "cream" and "ice cream" (strictly scoped + sorted healthiest first)
+    resp_ice = await client.post(
+        "/api/v1/craving", json={"query": "ice cream", "market": "IN"}
+    )
+    assert resp_ice.status_code == 200
+    ice_data = resp_ice.json()
+    assert ice_data["total_matches"] >= 2
+    assert all(
+        r["product"]["category"] == "ice_cream_and_frozen_desserts"
+        for r in ice_data["results"]
+    )
+    ice_scores = [
+        r["product"]["rankwise_score"]
+        for r in ice_data["results"]
+        if r["product"]["rankwise_score"] is not None
+    ]
+    assert ice_scores == sorted(ice_scores, reverse=True)
+
+    # 6. Craving sort_by (score_asc, name_asc) & category filter
+    resp_asc = await client.post(
+        "/api/v1/craving",
+        json={"query": "creamy", "market": "IN", "sort_by": "score_asc"},
+    )
+    assert resp_asc.status_code == 200
+    asc_scores = [
+        r["product"]["rankwise_score"]
+        for r in resp_asc.json()["results"]
+        if r["product"]["rankwise_score"] is not None
+    ]
+    assert asc_scores == sorted(asc_scores)
+    assert "ice_cream_and_frozen_desserts" in resp_asc.json()["category_counts"]
+
+    resp_az = await client.post(
+        "/api/v1/craving",
+        json={
+            "query": "creamy",
+            "market": "IN",
+            "category": "ice_cream_and_frozen_desserts",
+            "sort_by": "name_asc",
+        },
+    )
+    assert resp_az.status_code == 200
+    az_names = [r["product"]["name"].lower() for r in resp_az.json()["results"]]
+    assert az_names == sorted(az_names)
+
+    # 7. Typo-tolerant query "bisket" across BOTH /craving and /products?q=bisket
     resp_typo_craving = await client.post(
         "/api/v1/craving", json={"query": "bisket", "market": "IN"}
     )
@@ -163,6 +208,17 @@ async def test_craving_adjectives_sensory_and_fuzzy_typo_search(
         for item in resp_typo_products.json()["items"]
     )
     assert resp_choc.json()["habit_ladder"] is not None
+
+
+def test_category_override_fixes_noisy_off_tags() -> None:
+    from scripts.import_openfoodfacts import map_off_category
+
+    assert map_off_category(["en:confectioneries"], brand="Maaza", name="Fruit drink")[0] == "packaged_beverages"  # type: ignore[index]
+    assert map_off_category(["en:confectioneries"], brand="Fassi", name="Maggie")[0] == "instant_and_ready_to_eat"  # type: ignore[index]
+    assert map_off_category(["en:chocolate-candies"], brand="Britannia", name="Britannia Good day Chocolate Cookies 400g")[0] == "biscuits_and_cookies"  # type: ignore[index]
+    assert map_off_category(["en:chocolates"], brand="Kellogg's", name="Kellogg's Choco fills")[0] == "breakfast_cereals_and_bars"  # type: ignore[index]
+    assert map_off_category(["en:biscuits"], brand="Britannia", name="Britannia NutriChoice Oats & Almonds")[0] == "biscuits_and_cookies"  # type: ignore[index]
+    assert map_off_category(["en:dairy-desserts"], brand="Milky Mist", name="Greek Yogurt")[0] == "dairy_and_spreads"  # type: ignore[index]
 
 
 async def test_shelf_compare_exact_sibling_and_unmatched(

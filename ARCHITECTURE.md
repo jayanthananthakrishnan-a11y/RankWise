@@ -67,6 +67,7 @@ RANKWISE/
 │   │   │   └── user.py              # User preferences profile
 │   │   ├── schemas/                 # Pydantic request/response contracts
 │   │   ├── services/
+│   │   │   ├── catalog_maintenance.py # Startup & CLI category override cleanup, rescoring, and tag refresh
 │   │   │   ├── normalizer.py        # Serving-to-100g/ml conversion, search_tags extraction & NULL safety
 │   │   │   ├── scoring_engine.py    # Pure deterministic 8-category scoring engine
 │   │   │   ├── search_engine.py     # Multi-field weighted + typo-tolerant fuzzy + shelf-compare matching
@@ -75,12 +76,13 @@ RANKWISE/
 │   │       └── v1/
 │   │           ├── products.py      # Browse, fuzzy search, product details + insight cards + habit ladder
 │   │           ├── compare.py       # Side-by-side comparison + shelf-compare + insights
-│   │           └── craving.py       # Deterministic craving search + category habit ladder
+│   │           └── craving.py       # Deterministic craving search + category filter & sorting
 │   ├── scripts/
 │   │   ├── seed_products.py         # Curated 29 Indian (IN) product loader
 │   │   ├── import_openfoodfacts.py  # Open Food Facts India API v2 importer (700+ products)
 │   │   ├── ingest_rag_docs.py       # Curated FSSAI/ICMR-NIN/WHO scientific guidelines loader
 │   │   ├── enrich_search_tags.py    # Backfills search_tags & insights across existing DB products
+│   │   ├── recategorize_products.py # Idempotent category override cleanup, rescoring, and tag refresh
 │   │   └── bootstrap_cloud_db.py    # One-command Supabase database bootstrapper
 │   └── tests/                       # Comprehensive deterministic unit & integration tests
 └── mobile/                          # Expo Router (React Native + TypeScript) client

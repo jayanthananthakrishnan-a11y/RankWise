@@ -31,6 +31,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.database import async_session_factory, init_db
 from app.models.product import Product
+from app.services.catalog_maintenance import infer_category_override
 from app.services.normalizer import (
     RawNutritionInput,
     extract_search_tags,
@@ -256,8 +257,15 @@ def parse_quantity_g_ml(raw_quantity: Any) -> float | None:
 
 def map_off_category(
     categories_tags: list[str] | None,
+    *,
+    brand: str = "",
+    name: str = "",
 ) -> tuple[CanonicalCategory, str] | None:
     """Map Open Food Facts categories_tags to one of Rankwise's 8 canonical categories."""
+    override = infer_category_override(brand, name)
+    if override is not None:
+        return override
+
     if not categories_tags:
         return None
     tag_set = {str(t).strip().lower() for t in categories_tags if t}
@@ -380,7 +388,11 @@ def parse_off_product(raw: dict[str, Any]) -> dict[str, Any] | None:
     if not brand:
         return None
 
-    cat_mapped = map_off_category(raw.get("categories_tags"))
+    cat_mapped = map_off_category(
+        raw.get("categories_tags"),
+        brand=brand,
+        name=name,
+    )
     if cat_mapped is None:
         return None
     canonical_category, subcategory = cat_mapped
