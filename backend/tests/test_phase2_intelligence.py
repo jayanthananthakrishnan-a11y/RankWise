@@ -268,3 +268,71 @@ async def test_shelf_compare_exact_sibling_and_unmatched(
     assert matched_scores == sorted(matched_scores, reverse=True)
     assert data["best_shelf_pick"]["shelf_rank"] == 1
     assert "Too Yumm" in data["best_shelf_pick"]["product"]["name"]
+
+
+async def test_craving_strict_global_sorting_and_pagination(
+    seeded_client: tuple[httpx.AsyncClient, async_sessionmaker[AsyncSession]],
+) -> None:
+    client, _ = seeded_client
+    queries = [
+        "hot",
+        "hot and spicy",
+        "cream ice cream",
+        "something chocolatey and crunchy",
+        "refreshing drink without too much sugar",
+    ]
+    for q in queries:
+        full_desc = (
+            await client.post(
+                "/api/v1/craving",
+                json={"query": q, "market": "IN", "sort_by": "score_desc"},
+            )
+        ).json()
+        scores_desc = [
+            r["product"]["rankwise_score"]
+            for r in full_desc["results"]
+            if r["product"]["rankwise_score"] is not None
+        ]
+        assert len(scores_desc) >= 2, f"Expected >=2 scored matches for {q!r}"
+        assert scores_desc == sorted(scores_desc, reverse=True), f"Unsorted desc for {q!r}: {scores_desc}"
+
+        # Paginated pages 1 & 2 must match the globally sorted full result set
+        p1 = (
+            await client.post(
+                "/api/v1/craving",
+                json={"query": q, "market": "IN", "sort_by": "score_desc", "limit": 2, "offset": 0},
+            )
+        ).json()
+        p2 = (
+            await client.post(
+                "/api/v1/craving",
+                json={"query": q, "market": "IN", "sort_by": "score_desc", "limit": 2, "offset": 2},
+            )
+        ).json()
+        combined_ids = [r["product"]["id"] for r in p1["results"] + p2["results"]]
+        expected_ids = [r["product"]["id"] for r in full_desc["results"][: len(combined_ids)]]
+        assert combined_ids == expected_ids
+
+        # Lowest First (score_asc)
+        full_asc = (
+            await client.post(
+                "/api/v1/craving",
+                json={"query": q, "market": "IN", "sort_by": "score_asc"},
+            )
+        ).json()
+        scores_asc = [
+            r["product"]["rankwise_score"]
+            for r in full_asc["results"]
+            if r["product"]["rankwise_score"] is not None
+        ]
+        assert scores_asc == sorted(scores_asc), f"Unsorted asc for {q!r}: {scores_asc}"
+
+        # Alphabetical (name_asc)
+        full_az = (
+            await client.post(
+                "/api/v1/craving",
+                json={"query": q, "market": "IN", "sort_by": "name_asc"},
+            )
+        ).json()
+        names_az = [r["product"]["name"].strip().lower() for r in full_az["results"]]
+        assert names_az == sorted(names_az), f"Unsorted A-Z for {q!r}: {names_az}"

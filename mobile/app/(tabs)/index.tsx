@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -57,6 +57,7 @@ export default function HomeScreen() {
   const [cravingCategory, setCravingCategory] = useState<string | null>(null);
   const [cravingSort, setCravingSort] = useState<CravingSortMode>('score_desc');
   const [activeCravingQuery, setActiveCravingQuery] = useState('');
+  const cravingReqSeqRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -111,6 +112,8 @@ export default function HomeScreen() {
     const clean = opts.targetQuery.trim();
     if (clean.length < 2) return;
 
+    const reqSeq = ++cravingReqSeqRef.current;
+
     if (opts.append) setCravingLoadingMore(true);
     else setCravingLoading(true);
     setCravingError(null);
@@ -124,21 +127,28 @@ export default function HomeScreen() {
         limit: CRAVING_PAGE_SIZE,
         offset: opts.offset || 0,
       });
-      setCravingResult((prev) =>
-        opts.append && prev
-          ? {
-              ...res,
-              results: [...prev.results, ...res.results],
-            }
-          : res
-      );
+      if (reqSeq !== cravingReqSeqRef.current) return;
+      setCravingResult((prev) => {
+        if (opts.append && prev) {
+          const seenIds = new Set(prev.results.map((item) => item.product.id));
+          const merged = [
+            ...prev.results,
+            ...res.results.filter((item) => !seenIds.has(item.product.id)),
+          ];
+          return { ...res, results: merged };
+        }
+        return res;
+      });
     } catch (err) {
+      if (reqSeq !== cravingReqSeqRef.current) return;
       setCravingError(
         err instanceof Error ? err.message : 'Unable to search cravings right now.'
       );
     } finally {
-      setCravingLoading(false);
-      setCravingLoadingMore(false);
+      if (reqSeq === cravingReqSeqRef.current) {
+        setCravingLoading(false);
+        setCravingLoadingMore(false);
+      }
     }
   };
 
@@ -538,6 +548,7 @@ export default function HomeScreen() {
     <View style={styles.screen}>
       <FlatList
         data={cravingResult?.results ?? []}
+        extraData={`${cravingSort}:${cravingCategory ?? 'all'}:${cravingResult?.total_matches ?? 0}:${cravingResult?.results.length ?? 0}`}
         keyExtractor={(item) => item.product.id}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"

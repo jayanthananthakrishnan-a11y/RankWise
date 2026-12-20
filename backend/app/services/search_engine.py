@@ -447,6 +447,30 @@ def _get_product_tags(product: Product) -> set[str]:
     )
 
 
+def _strict_product_sort_key(
+    product: Product, sort_by: str
+) -> tuple[Any, ...]:
+    """Global deterministic sort key matching category browsing semantics."""
+    name_key = product.name.strip().lower()
+    brand_key = product.brand.strip().lower()
+    if sort_by == "score_asc":
+        return (
+            product.rankwise_score is None,
+            float(product.rankwise_score) if product.rankwise_score is not None else 0.0,
+            name_key,
+            brand_key,
+        )
+    if sort_by == "name_asc":
+        return (name_key, brand_key)
+    # Default "score_desc": healthiest first (rankwise_score DESC, NULLs last, name ASC)
+    return (
+        product.rankwise_score is None,
+        -(float(product.rankwise_score) if product.rankwise_score is not None else 0.0),
+        name_key,
+        brand_key,
+    )
+
+
 def _word_match(kw: str, text: str) -> bool:
     """Whole-word match for short tokens (<=4 chars), prefix word-boundary otherwise."""
     if len(kw) <= 4:
@@ -626,37 +650,18 @@ async def search_by_craving(
         else all_matches
     )
 
-    if sort_by == "score_asc":
+    if sort_by == "relevance":
         filtered.sort(
             key=lambda m: (
-                m.product.rankwise_score is None,
-                m.product.rankwise_score if m.product.rankwise_score is not None else 9999.0,
+                -m.combined_score,
                 -m.relevance_score,
-                m.product.name.lower(),
+                m.product.rankwise_score is None,
+                -(float(m.product.rankwise_score) if m.product.rankwise_score is not None else 0.0),
+                m.product.name.strip().lower(),
             )
         )
-    elif sort_by == "name_asc":
-        filtered.sort(key=lambda m: (m.product.name.lower(), -(m.product.rankwise_score or -1.0)))
-    elif sort_by == "relevance":
-        filtered.sort(
-            key=lambda m: (
-                m.combined_score,
-                m.relevance_score,
-                m.product.rankwise_score or -1.0,
-            ),
-            reverse=True,
-        )
     else:
-        # Default "score_desc": healthiest first (highest Rankwise Score descending, NULLs last)
-        filtered.sort(
-            key=lambda m: (
-                m.product.rankwise_score is not None,
-                m.product.rankwise_score if m.product.rankwise_score is not None else -1.0,
-                m.relevance_score,
-                m.combined_score,
-            ),
-            reverse=True,
-        )
+        filtered.sort(key=lambda m: _strict_product_sort_key(m.product, sort_by))
 
     total_matches = len(filtered)
     page = filtered[offset : offset + limit] if limit is not None else filtered[offset:]
@@ -698,26 +703,7 @@ async def fuzzy_search_products(
         if relevance >= 14.0:
             scored.append((relevance, prod))
 
-    if sort_by == "score_desc":
-        scored.sort(
-            key=lambda item: (
-                item[1].rankwise_score is not None,
-                item[1].rankwise_score if item[1].rankwise_score is not None else -1.0,
-                item[0],
-                item[1].name,
-            ),
-            reverse=True,
-        )
-    elif sort_by == "score_asc":
-        scored.sort(
-            key=lambda item: (
-                item[1].rankwise_score is None,
-                item[1].rankwise_score or 0.0,
-                -item[0],
-            )
-        )
-    else:
-        scored.sort(key=lambda item: item[1].name.lower())
+    scored.sort(key=lambda item: _strict_product_sort_key(item[1], sort_by))
 
     total = len(scored)
     page = [prod for _, prod in scored[offset : offset + limit]]
