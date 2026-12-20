@@ -184,6 +184,9 @@ _CATEGORY_SYNONYMS: dict[str, CanonicalCategory] = {
     "oats": "breakfast_cereals_and_bars",
     "oatmeal": "breakfast_cereals_and_bars",
     "granola": "breakfast_cereals_and_bars",
+    "bar": "breakfast_cereals_and_bars",
+    "bars": "breakfast_cereals_and_bars",
+    "dates": "breakfast_cereals_and_bars",
     "protein": "breakfast_cereals_and_bars",
     "dairy": "dairy_and_spreads",
     "yogurt": "dairy_and_spreads",
@@ -225,6 +228,7 @@ class CravingIntent:
     nutritional_focus: list[str]
     fuzzy_corrections: dict[str, str]
     intent_summary: str
+    locked_categories: tuple[CanonicalCategory, ...] = ()
     phrase_locked_categories: tuple[CanonicalCategory, ...] = ()
     literal_phrases: tuple[str, ...] = ()
 
@@ -336,6 +340,7 @@ def extract_craving_intent(query: str) -> CravingIntent:
 
     cat_votes: dict[CanonicalCategory, int] = {}
     target_tags: set[str] = set()
+    explicit_noun_categories: list[CanonicalCategory] = []
     phrase_locked_categories: list[CanonicalCategory] = []
     literal_phrases: list[str] = []
 
@@ -344,6 +349,7 @@ def extract_craving_intent(query: str) -> CravingIntent:
             cat_votes.get("ice_cream_and_frozen_desserts", 0) + 6
         )
         target_tags.update({"creamy", "cold", "sweet"})
+        explicit_noun_categories.append("ice_cream_and_frozen_desserts")
         phrase_locked_categories.append("ice_cream_and_frozen_desserts")
         literal_phrases.extend(["ice cream", "icecream", "kulfi", "frozen dessert"])
         # Prevent isolated "ice" / "cream" tokens from matching random biscuits/noodles
@@ -351,6 +357,7 @@ def extract_craving_intent(query: str) -> CravingIntent:
     if "cold drink" in norm:
         cat_votes["packaged_beverages"] = cat_votes.get("packaged_beverages", 0) + 6
         target_tags.update({"cold", "refreshing"})
+        explicit_noun_categories.append("packaged_beverages")
         phrase_locked_categories.append("packaged_beverages")
         literal_phrases.extend(["cold drink", "soft drink", "soda", "cola"])
         expanded_tokens = [t for t in expanded_tokens if t not in {"cold", "drink"}]
@@ -359,11 +366,28 @@ def extract_craving_intent(query: str) -> CravingIntent:
         if tok in _CATEGORY_SYNONYMS:
             cat = _CATEGORY_SYNONYMS[tok]
             cat_votes[cat] = cat_votes.get(cat, 0) + 2
+            # Treat "protein" as a nutritional hint unless paired with no other noun;
+            # explicit product nouns (drink, snacks, chips, oats, biscuit, etc.) lock category.
+            if tok != "protein" and cat not in explicit_noun_categories:
+                explicit_noun_categories.append(cat)
         if tok in _ADJECTIVE_EXPANSIONS:
             adj_tags, adj_cats = _ADJECTIVE_EXPANSIONS[tok]
             target_tags.update(adj_tags)
             for cat in adj_cats:
                 cat_votes[cat] = cat_votes.get(cat, 0) + 1
+
+    # When "chocolate" modifies another explicit food noun (e.g. "chocolate cookies", "chocolate oats"),
+    # keep the target food category as the lock rather than mixing in chocolate bars.
+    if len(explicit_noun_categories) > 1 and "chocolate_and_confectionery" in explicit_noun_categories:
+        explicit_noun_categories = [
+            c for c in explicit_noun_categories if c != "chocolate_and_confectionery"
+        ]
+
+    locked_categories: tuple[CanonicalCategory, ...] = ()
+    if phrase_locked_categories:
+        locked_categories = tuple(dict.fromkeys(phrase_locked_categories))
+    elif explicit_noun_categories:
+        locked_categories = tuple(dict.fromkeys(explicit_noun_categories))
 
     # Nutritional preferences
     nutritional_focus: list[str] = []
@@ -389,7 +413,9 @@ def extract_craving_intent(query: str) -> CravingIntent:
         nutritional_focus.append("low_calorie")
         target_tags.add("low-calorie")
 
-    if cat_votes:
+    if locked_categories:
+        matched_categories = list(locked_categories)
+    elif cat_votes:
         sorted_cats = sorted(cat_votes.items(), key=lambda item: item[1], reverse=True)
         matched_categories = [cat for cat, _ in sorted_cats[:4]]
     else:
@@ -420,6 +446,7 @@ def extract_craving_intent(query: str) -> CravingIntent:
         nutritional_focus=nutritional_focus,
         fuzzy_corrections=fuzzy_corrections,
         intent_summary=summary,
+        locked_categories=locked_categories,
         phrase_locked_categories=tuple(dict.fromkeys(phrase_locked_categories)),
         literal_phrases=tuple(dict.fromkeys(literal_phrases)),
     )
@@ -497,10 +524,39 @@ def score_product_relevance(
     brand_tokens = _WORD_RE.findall(brand_low)
     sub_tokens = _WORD_RE.findall(f"{sub_low} {cat_low}")
 
-    # Phrase lock guard (e.g. "ice cream" stays in Ice Cream & Frozen Desserts unless literally in name/sub)
-    if intent.phrase_locked_categories and product.category not in intent.phrase_locked_categories:
+    # Strict product-type & phrase lock guard (e.g. "refreshing drink without too much sugar"
+    # stays strictly inside packaged_beverages; "hot and spicy snacks" stays in chips_and_savoury).
+    active_locks = intent.phrase_locked_categories or intent.locked_categories
+    if active_locks and product.category not in active_locks:
         name_sub = f"{name_low} {sub_low}"
-        if not any(phrase in name_sub for phrase in intent.literal_phrases):
+        if not (
+            intent.literal_phrases
+            and any(phrase in name_sub for phrase in intent.literal_phrases)
+        ):
+            return 0.0, []
+
+    # Strong sensory flavour enforcement so "hot and spicy snacks" doesn't return plain nuts/salted chips
+    # and "something chocolatey and crunchy" doesn't return plain savoury crackers.
+    req_heat = {"hot", "spicy", "masala"} & set(intent.flavour_tags)
+    if req_heat:
+        has_heat = bool(req_heat & prod_tags) or any(
+            _word_match(k, f"{name_low} {sub_low} {ing_low}")
+            for k in (
+                "hot", "spicy", "spice", "masala", "chilli", "chili",
+                "pepper", "peri", "bhujia", "sev", "chatka", "tandoori",
+            )
+        )
+        if not has_heat:
+            return 0.0, []
+
+    req_choco = {"chocolatey", "cocoa", "dark-chocolate"} & set(intent.flavour_tags)
+    if req_choco:
+        has_choco = (
+            bool(req_choco & prod_tags)
+            or product.category == "chocolate_and_confectionery"
+            or any(k in f"{name_low} {sub_low} {ing_low}" for k in ("choco", "cocoa", "cacao"))
+        )
+        if not has_choco:
             return 0.0, []
 
     # 1. Indexed search_tags match (primary sensory/adjective signal)
@@ -598,9 +654,11 @@ def score_product_relevance(
     # - Sensory queries without tag or primary-field hits are demoted.
     if intent.target_tags and not tag_hits and not primary_field_hit:
         score *= 0.25
-    # - Off-category items cannot surface solely on weak ingredient mentions when category signal is active.
+    # - Nutrition modifier tags (e.g. "low-sugar") alone must never pull in off-category items.
+    _nutrition_only_tags = {"low-sugar", "high-protein", "high-fibre", "low-sodium", "low-calorie"}
+    sensory_tag_hits = [t for t in tag_hits if t not in _nutrition_only_tags]
     if intent.has_category_signal and product.category not in intent.categories:
-        if not tag_hits and not primary_field_hit:
+        if not sensory_tag_hits and not primary_field_hit:
             return 0.0, []
 
     return min(100.0, round(score, 2)), reasons

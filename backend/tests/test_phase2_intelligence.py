@@ -336,3 +336,58 @@ async def test_craving_strict_global_sorting_and_pagination(
         ).json()
         names_az = [r["product"]["name"].strip().lower() for r in full_az["results"]]
         assert names_az == sorted(names_az), f"Unsorted A-Z for {q!r}: {names_az}"
+
+
+async def test_craving_strict_product_type_locking_and_date_override(
+    seeded_client: tuple[httpx.AsyncClient, async_sessionmaker[AsyncSession]],
+) -> None:
+    from app.services.catalog_maintenance import infer_category_override
+
+    client, _ = seeded_client
+
+    # 1. "refreshing drink without too much sugar" must strictly stay in packaged_beverages
+    drink_resp = await client.post(
+        "/api/v1/craving",
+        json={
+            "query": "refreshing drink without too much sugar",
+            "market": "IN",
+            "sort_by": "score_desc",
+        },
+    )
+    assert drink_resp.status_code == 200
+    drink_data = drink_resp.json()
+    assert drink_data["total_matches"] >= 3
+    assert set(drink_data["category_counts"].keys()) == {"packaged_beverages"}
+    assert all(
+        r["product"]["category"] == "packaged_beverages"
+        for r in drink_data["results"]
+    )
+    drink_scores = [
+        r["product"]["rankwise_score"]
+        for r in drink_data["results"]
+        if r["product"]["rankwise_score"] is not None
+    ]
+    assert drink_scores == sorted(drink_scores, reverse=True)
+
+    # 2. "hot and spicy snacks" must return only matching spicy savoury snacks (no chocolates/sweets)
+    spicy_resp = await client.post(
+        "/api/v1/craving",
+        json={"query": "hot and spicy snacks", "market": "IN", "sort_by": "score_desc"},
+    )
+    assert spicy_resp.status_code == 200
+    spicy_data = spicy_resp.json()
+    assert spicy_data["total_matches"] >= 3
+    assert set(spicy_data["category_counts"].keys()) == {"chips_and_savoury"}
+    assert all(
+        r["product"]["category"] == "chips_and_savoury"
+        for r in spicy_data["results"]
+    )
+    spicy_names = [r["product"]["name"] for r in spicy_data["results"]]
+    assert not any("Classic Salted" in n for n in spicy_names)
+
+    # 3. Farmley Dates / Date Bites & Chikki must never stay in chips_and_savoury
+    assert infer_category_override("Farmley", "Farmley Date Bites")[0] == "breakfast_cereals_and_bars"  # type: ignore[index]
+    assert infer_category_override("Farmley", "Seedless Dates")[0] == "breakfast_cereals_and_bars"  # type: ignore[index]
+    assert infer_category_override("Karia's", "Rajgira peanut chikki")[0] == "chocolate_and_confectionery"  # type: ignore[index]
+    assert infer_category_override("Slurrp Farm", "Wheat, Apple & Date With Milk Cereal")[0] == "breakfast_cereals_and_bars"  # type: ignore[index]
+

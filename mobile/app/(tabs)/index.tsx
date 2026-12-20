@@ -163,6 +163,7 @@ export default function HomeScreen() {
     setActiveCravingQuery(target);
     setCravingCategory(null);
     setCravingSort('score_desc');
+    setCravingResult(null);
     await runCravingQuery({
       targetQuery: target,
       category: null,
@@ -227,6 +228,7 @@ export default function HomeScreen() {
               onPress={() => {
                 setQuery('');
                 setActiveCravingQuery('');
+                setCravingCategory(null);
                 setTypeahead([]);
                 setCravingResult(null);
               }}
