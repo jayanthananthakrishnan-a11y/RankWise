@@ -275,23 +275,44 @@ def extract_search_tags(
         tags.add(str(f).strip().lower())
 
     # Heat, spice & savoury meals ("hot", "spicy", "masala")
-    _spice_re = re.compile(
-        r"\b(?:spicy|masala|chill?i|mirch|pepper|jalapeno|schezwan|szechuan|"
-        r"peri[\s-]*peri|achaar[i]?|tandoori|hot\s*(?:&|and)\s*sweet|paprika|"
-        r"chatpata|manchurian|ramen|tom\s*yum|bhujia|sev|namkeen|flamin)\b",
+    # Exclude natural colorants ("paprika extract", "turmeric extract") and "marsala".
+    _name_spice_re = re.compile(
+        r"\b(?:spicy|masala|chill?i|jalapeno|schezwan|szechuan|"
+        r"peri[\s-]*peri|achaar[i]?|tandoori|hot\s*(?:&|and|'n'?)\s*(?:sweet|sour|spicy)|"
+        r"sizzlin\s*hot|flamin\s*hot|chatpata|teekha|tadka|chatka|"
+        r"manchurian|tom\s*yum|bhujia|sev|namkeen)\b",
+        re.IGNORECASE,
+    )
+    _ing_clean = re.sub(
+        r"\b(?:paprika|turmeric|chilli)\s+extract\b|\bmarsala\b",
+        "",
+        (ingredients_raw or "").lower(),
+    )
+    _ing_spice_re = re.compile(
+        r"\b(?:red\s+chill?i|green\s+chill?i|chill?i\s+powder|cayenne|jalapeno|"
+        r"schezwan|szechuan|peri[\s-]*peri|garam\s+masala|masala)\b",
         re.IGNORECASE,
     )
     _warm_meal_re = re.compile(
-        r"\b(?:noodles?|soup|soups|curry|pasta|ready\s*meal|maggi|maggie|yippee)\b",
+        r"\b(?:noodles?|soup|soups|curry|pasta|ready\s*meal|maggi|maggie|yippee|ramen)\b",
         re.IGNORECASE,
     )
-    if _spice_re.search(text) or re.search(r"\bhot\b", name_sub):
+    _explicit_hot_name = bool(
+        re.search(r"\bhot\b(?!\s*(?:chocolate|cocoa|fudge|caramel|milk|coffee))", name_sub)
+    )
+    if _name_spice_re.search(name_sub) or _explicit_hot_name:
         tags.update({"hot", "spicy", "savory"})
-    if re.search(r"\bmasala\b", text):
+    elif category in ("chips_and_savoury", "instant_and_ready_to_eat") and _ing_spice_re.search(_ing_clean):
+        tags.update({"hot", "spicy", "savory"})
+
+    if re.search(r"\bmasala\b", name_sub) or (
+        category in ("chips_and_savoury", "instant_and_ready_to_eat")
+        and re.search(r"\bmasala\b", _ing_clean)
+    ):
         tags.add("masala")
     if category == "instant_and_ready_to_eat" and _warm_meal_re.search(text):
         tags.update({"hot", "savory"})
-        if re.search(r"\b(?:masala|spice|spices|chill?i|pepper)\b", text):
+        if re.search(r"\b(?:masala|chill?i|pepper|spicy)\b", name_sub) or _ing_spice_re.search(_ing_clean):
             tags.add("spicy")
 
     # Tangy / citrus / fruity

@@ -284,18 +284,49 @@ def _phonetic_norm(word: str) -> str:
     return w
 
 
+_FUZZY_FALSE_PAIRS: set[frozenset[str]] = {
+    frozenset(("masala", "marsala")),
+    frozenset(("butter", "bitter")),
+    frozenset(("spice", "slice")),
+    frozenset(("hot", "not")),
+    frozenset(("hot", "oat")),
+    frozenset(("hot", "oats")),
+}
+
+_SENSORY_EXACT_TOKENS: set[str] = {
+    "hot", "spicy", "spice", "masala", "chilli", "chili",
+    "sweet", "cold", "creamy", "crunchy", "crispy", "tangy", "salty",
+}
+
+_HEAT_COMPATIBLE_CATEGORIES: set[CanonicalCategory] = {
+    "chips_and_savoury",
+    "instant_and_ready_to_eat",
+}
+
+_EXPLICIT_HEAT_NAME_RE = re.compile(
+    r"\b(?:spicy|chill?i|jalapeno|schezwan|szechuan|peri[\s-]*peri|masala|"
+    r"teekha|chatpata|tandoori|\bhot\b(?!\s*(?:chocolate|cocoa|fudge|caramel|milk|coffee)))\b",
+    re.IGNORECASE,
+)
+
+
 def _is_fuzzy_token_match(query_tok: str, candidate_tok: str) -> bool:
-    """True when two tokens match exactly, by prefix, or within typo tolerance."""
+    """True when two tokens match exactly, by prefix, or within strict typo tolerance."""
     if query_tok == candidate_tok:
         return True
+    if frozenset((query_tok, candidate_tok)) in _FUZZY_FALSE_PAIRS:
+        return False
+    # Never fuzzy-match sensory/flavour keywords (e.g. 'masala' must never match 'marsala')
+    if query_tok in _SENSORY_EXACT_TOKENS:
+        return len(query_tok) >= 5 and candidate_tok.startswith(query_tok)
     if len(query_tok) >= 4 and candidate_tok.startswith(query_tok):
         return True
-    if len(query_tok) >= 4 and len(candidate_tok) >= 4:
-        max_edits = 1 if len(query_tok) <= 5 else 2
+    if len(query_tok) >= 5 and len(candidate_tok) >= 5:
+        max_edits = 1 if len(query_tok) <= 7 else 2
         if abs(len(query_tok) - len(candidate_tok)) <= max_edits:
             if _levenshtein(query_tok, candidate_tok) <= max_edits:
                 return True
-        if SequenceMatcher(None, query_tok, candidate_tok).ratio() >= 0.80:
+        if SequenceMatcher(None, query_tok, candidate_tok).ratio() >= 0.86:
             return True
     return False
 
@@ -310,6 +341,8 @@ def _resolve_vocab_typo(token: str) -> str | None:
     best_word: str | None = None
     best_score = 0.0
     for vocab in _KNOWN_VOCAB:
+        if frozenset((token, vocab)) in _FUZZY_FALSE_PAIRS:
+            continue
         # Check both raw and phonetic similarity so 'bisket' -> 'biscuit' (biscet vs biscuit) matches cleanly
         p_voc = _phonetic_norm(vocab)
         dist = min(_levenshtein(token, vocab), _levenshtein(p_tok, p_voc))
@@ -535,15 +568,24 @@ def score_product_relevance(
         ):
             return 0.0, []
 
-    # Strong sensory flavour enforcement so "hot and spicy snacks" doesn't return plain nuts/salted chips
-    # and "something chocolatey and crunchy" doesn't return plain savoury crackers.
+    # Strong sensory flavour + category compatibility rules:
+    # - Heat/spicy queries ("hot", "spicy", "chilli", "masala") belong in savoury/meal categories
+    #   (chips_and_savoury, instant_and_ready_to_eat) unless a product explicitly carries a spicy
+    #   descriptor in its actual product name/brand (never fuzzy match, never trace ingredients).
     req_heat = {"hot", "spicy", "masala"} & set(intent.flavour_tags)
     if req_heat:
+        if product.category not in _HEAT_COMPATIBLE_CATEGORIES:
+            if product.category == "ice_cream_and_frozen_desserts":
+                if not re.search(r"\b(?:spicy|chill?i|jalapeno)\b", name_low):
+                    return 0.0, []
+            elif not _EXPLICIT_HEAT_NAME_RE.search(f"{brand_low} {name_low}"):
+                return 0.0, []
+
         has_heat = bool(req_heat & prod_tags) or any(
-            _word_match(k, f"{name_low} {sub_low} {ing_low}")
+            _word_match(k, f"{name_low} {sub_low}")
             for k in (
-                "hot", "spicy", "spice", "masala", "chilli", "chili",
-                "pepper", "peri", "bhujia", "sev", "chatka", "tandoori",
+                "hot", "spicy", "masala", "chilli", "chili",
+                "pepper", "peri", "bhujia", "sev", "chatka", "tandoori", "schezwan",
             )
         )
         if not has_heat:

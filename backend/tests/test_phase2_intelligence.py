@@ -391,3 +391,81 @@ async def test_craving_strict_product_type_locking_and_date_override(
     assert infer_category_override("Karia's", "Rajgira peanut chikki")[0] == "chocolate_and_confectionery"  # type: ignore[index]
     assert infer_category_override("Slurrp Farm", "Wheat, Apple & Date With Milk Cereal")[0] == "breakfast_cereals_and_bars"  # type: ignore[index]
 
+
+async def test_hot_search_excludes_ice_cream_paprika_and_marsala_fuzzy_false_positives(
+    seeded_client: tuple[httpx.AsyncClient, async_sessionmaker[AsyncSession]],
+) -> None:
+    from app.models.product import Product
+    from app.services.normalizer import extract_search_tags
+    from app.services.search_engine import _is_fuzzy_token_match, _resolve_vocab_typo
+
+    client, session_factory = seeded_client
+
+    # 1. Fuzzy & typo safeguards: "marsala" must NEVER map to "masala"
+    assert _is_fuzzy_token_match("masala", "marsala") is False
+    assert _resolve_vocab_typo("marsala") is None
+
+    # 2. Ice cream containing "Paprika extract" or "Marsala" must NOT match "hot"
+    tags = extract_search_tags(
+        name="Jackfruit Ice Cream",
+        brand="Mercely's",
+        category="ice_cream_and_frozen_desserts",
+        ingredients_raw="Milk, Sugar, Jackfruit pulp, Paprika extract, Turmeric extract",
+    )
+    assert "hot" not in tags
+    assert "spicy" not in tags
+
+    async with session_factory() as session:
+        session.add_all(
+            [
+                Product(
+                    name="Jackfruit Ice Cream",
+                    brand="Mercely's",
+                    category="ice_cream_and_frozen_desserts",
+                    subcategory="Real Dairy Ice Cream",
+                    market="IN",
+                    data_source="openfoodfacts",
+                    nutrition_unit_basis="100g",
+                    calories_kcal=180.0,
+                    total_sugars_g=19.0,
+                    ingredients_raw="Milk, Sugar, Jackfruit pulp, Paprika extract",
+                    rankwise_score=65.0,
+                    search_tags=tags,
+                ),
+                Product(
+                    name="Marsala Fig Gelato",
+                    brand="Artisan",
+                    category="ice_cream_and_frozen_desserts",
+                    subcategory="Gelato",
+                    market="IN",
+                    data_source="openfoodfacts",
+                    nutrition_unit_basis="100g",
+                    calories_kcal=210.0,
+                    total_sugars_g=22.0,
+                    ingredients_raw="Milk, Fig, Marsala flavouring",
+                    rankwise_score=58.0,
+                    search_tags=["cold", "creamy", "sweet"],
+                ),
+            ]
+        )
+        await session.commit()
+
+    hot_resp = await client.post(
+        "/api/v1/craving", json={"query": "hot", "market": "IN", "sort_by": "score_desc"}
+    )
+    assert hot_resp.status_code == 200
+    hot_data = hot_resp.json()
+    assert "ice_cream_and_frozen_desserts" not in hot_data["category_counts"]
+    assert all(
+        r["product"]["category"] != "ice_cream_and_frozen_desserts"
+        for r in hot_data["results"]
+    )
+
+    marsala_resp = await client.post(
+        "/api/v1/craving", json={"query": "masala", "market": "IN", "sort_by": "score_desc"}
+    )
+    assert marsala_resp.status_code == 200
+    marsala_names = [r["product"]["name"] for r in marsala_resp.json()["results"]]
+    assert "Marsala Fig Gelato" not in marsala_names
+
+

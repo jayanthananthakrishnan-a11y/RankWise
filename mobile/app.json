@@ -36,7 +36,8 @@
           "backgroundColor": "#ECFDF5"
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-image"
     ],
     "extra": {
       "router": {
