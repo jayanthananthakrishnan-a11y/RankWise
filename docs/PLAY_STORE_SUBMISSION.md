@@ -104,4 +104,14 @@ Google Play requires every app that touches food, nutrition, or wellness to comp
    - **Persistent Re-Access:** Top-left Hamburger Drawer (`mobile/src/components/AppDrawer.tsx`) includes a pinned yellow **IMPORTANT SAFETY REMINDER** box and **"Terms, Safety & Disclaimer"**, plus a top-right **"Terms & Safety"** header button across main tabs (`mobile/app/(tabs)/_layout.tsx`).
    - **Per-Product Freshness & Allergen Warnings (`mobile/app/product/[id].tsx`, `mobile/app/(tabs)/compare.tsx`):** Every product view displays `"Source: [data_source] • Last verified: [date] — Always cross-check physical label for latest ingredients/allergens."`
 4. **Action Item Before Submitting to Production:**
-   - Host a simple public **Privacy Policy URL** (for example via GitHub Pages or a static page in `jayanthananthakrishnan-a11y/RankWise`) explicitly stating that `RankWise` collects no personal data, stores search history & terms acceptance strictly locally via `AsyncStorage`, sends only anonymous food queries over HTTPS to `https://rankwise-api-11kh.onrender.com`, and serves no ads or third-party trackers.
+   - Host a simple public **Privacy Policy URL** (for example via GitHub Pages or a static page in `jayanthananthakrishnan-a11y/RankWise`, generated at `docs/privacy-policy.html`) explicitly stating that `RankWise` collects no personal data, stores search history & terms acceptance strictly locally via `AsyncStorage`, sends only anonymous food queries over HTTPS to `https://rankwise-api-11kh.onrender.com`, and serves no ads or third-party trackers.
+
+---
+
+## 5. Educational Demo & No-Endorsement Notice
+
+> RankWise is created solely as an educational software development demonstration. It is not intended for large-scale commercial use, should not be used for medical, nutritional, or dietary advice, and should not be recommended by third parties as a health or buying guide. The app does not advertise for, promote, or accept sponsorship from any brand, and it holds every product and manufacturer in the highest regard. All comparisons are generated solely from publicly available nutrition data using uniform, deterministic rules for demonstration purposes only.
+
+- **Developer / Contact Email:** Marina Devs (`devsmarina@gmail.com`)
+- **Privacy Policy File:** `docs/privacy-policy.html` (Effective Date: December 22, 2026)
+

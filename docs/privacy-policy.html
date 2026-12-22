@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — RankWise</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --navy: #0f172a;
+      --text: #334155;
+      --muted: #64748b;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --border: #e2e8f0;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #92400e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .badge {
+      display: inline-block;
+      background-color: var(--emerald-soft);
+      color: var(--emerald);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.25;
+      color: var(--navy);
+    }
+
+    .meta {
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 18px;
+    }
+
+    .meta strong {
+      color: var(--navy);
+    }
+
+    h2 {
+      margin: 28px 0 10px;
+      font-size: 18px;
+      color: var(--navy);
+    }
+
+    p {
+      margin: 0 0 14px;
+      font-size: 15px;
+    }
+
+    ul {
+      margin: 0 0 14px;
+      padding-left: 20px;
+      font-size: 15px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      background-color: #f1f5f9;
+      color: var(--navy);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .notice-box {
+      background-color: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-left: 4px solid #d97706;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin: 14px 0 18px;
+      color: var(--amber-text);
+      font-size: 14.5px;
+    }
+
+    .contact-card {
+      background-color: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-top: 10px;
+      font-size: 15px;
+      color: var(--navy);
+    }
+
+    a {
+      color: var(--emerald);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 22px 18px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <span class="badge">RankWise Mobile Application</span>
+    <h1>Privacy Policy — RankWise</h1>
+    <p class="meta">
+      <strong>Developer:</strong> Marina Devs &nbsp;&bull;&nbsp;
+      <strong>Package:</strong> <code>com.jayanth.rankwise</code> &nbsp;&bull;&nbsp;
+      <strong>Effective Date:</strong> December 22, 2026
+    </p>
+
+    <h2>1. Overview, Educational Demo &amp; No-Endorsement Notice</h2>
+    <p>
+      This Privacy Policy explains how <strong>RankWise</strong> (<code>com.jayanth.rankwise</code>),
+      developed by <strong>Marina Devs</strong>, handles information when you use the Android mobile application.
+    </p>
+    <div class="notice-box">
+      RankWise is created solely as an educational software development demonstration. It is not intended for large-scale commercial use, should not be used for medical, nutritional, or dietary advice, and should not be recommended by third parties as a health or buying guide. The app does not advertise for, promote, or accept sponsorship from any brand, and it holds every product and manufacturer in the highest regard. All comparisons are generated solely from publicly available nutrition data using uniform, deterministic rules for demonstration purposes only.
+    </div>
+
+    <h2>2. Data Collection</h2>
+    <p>RankWise is designed to work without collecting personal information:</p>
+    <ul>
+      <li><strong>Zero personal data collected:</strong> We do not collect, sell, or share personal user data.</li>
+      <li><strong>No user accounts or login:</strong> The app requires no registration, password, or user profile.</li>
+      <li><strong>No personal identifiers or location tracking:</strong> We do not collect your name, email address, phone number, contacts, or device GPS/location data.</li>
+      <li><strong>No advertising ID:</strong> RankWise does not access or use the Android Advertising ID (<code>AD_ID</code>) and displays zero advertisements.</li>
+      <li><strong>No analytics or crash reporting SDKs:</strong> The app does not bundle third-party behavioral analytics, tracking pixels, or crash-telemetry SDKs.</li>
+    </ul>
+
+    <h2>3. Local Storage (On-Device Only)</h2>
+    <p>
+      To improve usability, RankWise stores lightweight preferences strictly on your device using
+      <code>AsyncStorage</code>:
+    </p>
+    <ul>
+      <li><code>rankwise_terms_accepted_v1</code> — remembers that you acknowledged the safety and informational terms notice.</li>
+      <li><code>rankwise_recent_searches_v1</code> — stores up to your most recent product/craving searches locally for quick tap-back convenience (clearable anytime inside the app).</li>
+    </ul>
+    <p>
+      These local <code>AsyncStorage</code> keys remain strictly on your device and are never uploaded to our servers or shared with third parties.
+    </p>
+
+    <h2>4. Anonymous API Requests</h2>
+    <p>
+      When you search, browse categories, view product details, or compare packaged foods, RankWise sends
+      anonymous HTTPS requests solely to retrieve publicly available nutrition catalog records from:
+      <br />
+      <code>https://rankwise-api-11kh.onrender.com</code>
+    </p>
+    <ul>
+      <li>Requests contain only anonymous catalog parameters (such as search text, category filter, <code>market="IN"</code>, or product IDs).</li>
+      <li>All requests are encrypted in transit via HTTPS/TLS.</li>
+      <li>Queries carry no user identifiers, no cookies, and no device tracking tokens, and are never linked to any individual.</li>
+    </ul>
+
+    <h2>5. Third-Party Services &amp; External Links</h2>
+    <p>
+      Product detail and comparison screens include optional convenience links that open external apps or websites
+      in your device browser—specifically <strong>Blinkit</strong>, <strong>Swiggy Instamart</strong>,
+      <strong>Zepto</strong>, <strong>BigBasket</strong>, and <strong>Google Maps</strong> (for nearby store searches),
+      as well as public scientific reference links (such as FSSAI, ICMR-NIN, or WHO documents).
+      Once you tap an external link and leave RankWise, any interaction on those third-party websites or apps is
+      governed strictly by their own privacy policies and terms.
+    </p>
+
+    <h2>6. Children's Privacy</h2>
+    <p>
+      RankWise does not knowingly collect personal information from children under 13 (or anyone else) and is not
+      specifically directed at young children. If you believe a child has somehow provided personal information via
+      contact correspondence, please email us so we can promptly delete that correspondence.
+    </p>
+
+    <h2>7. Changes to This Policy</h2>
+    <p>
+      If this Privacy Policy is ever updated, the revised version will be posted on this page with an updated
+      Effective Date.
+    </p>
+
+    <h2>8. Contact</h2>
+    <div class="contact-card">
+      <strong>Developer:</strong> Marina Devs<br />
+      <strong>Email:</strong> <a href="mailto:devsmarina@gmail.com">devsmarina@gmail.com</a>
+    </div>
+  </main>
+</body>
+</html>
